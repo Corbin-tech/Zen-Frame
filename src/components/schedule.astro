@@ -239,12 +239,12 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                             >
                                 <div class="flex items-start gap-2 min-w-0">
                                     <!-- A class meeting (a cluster block) is not a to-do -->
-                                    <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster">
+                                    <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
+                                    <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
                                         <input name="block-done"
                                             type="checkbox"
                                             class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
                                             x-bind:checked="block.completed"
-                                            x-on:pointerdown.stop
                                             x-on:click.stop="$store.todos.toggleBlockDone(block.item, selectedDate)"
                                             x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
                                         />
