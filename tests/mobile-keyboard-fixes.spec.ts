@@ -61,7 +61,36 @@ test('Insights 30-day Details BarCharts use roving tabindex (1 Tab stop per char
   await expect(firstBar).toHaveAttribute('tabindex', '-1');
 });
 
-test('Schedule block activates on Space and supports touch dragging without blocking checkbox scrolling', async ({ browser }) => {
+test('Schedule block activates on Space and restores focus on Escape', async ({ page }) => {
+  const today = new Date();
+  const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  await page.addInitScript(({ items, date }) => {
+    localStorage.setItem('todos', JSON.stringify(items));
+    localStorage.setItem('scheduledItems', JSON.stringify([
+      { id: 'b1', taskId: 't2', date, startTimeMinutes: 600, endTimeMinutes: 660 },
+    ]));
+  }, { items: SEED_TASKS, date: dateKey });
+
+  await page.goto('/');
+  await page.locator('[data-tab="schedule"]').click();
+
+  const block = page.locator('[role="button"]', { hasText: 'Reserve moving van' });
+  await expect(block).toBeVisible();
+  await expect(block).toHaveCSS('touch-action', 'pan-y');
+  await expect(block.locator('.touch-none').first()).toHaveCSS('touch-action', 'none');
+
+  await block.focus();
+  await page.keyboard.press('Space');
+  const dialog = page.getByRole('dialog', { name: 'Edit block' });
+  await expect(dialog).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(block).toBeFocused();
+});
+
+test('Schedule block touch drag moves block while checkbox hit area still scrolls', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'CDP touch dispatch requires Chromium');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -90,8 +119,6 @@ test('Schedule block activates on Space and supports touch dragging without bloc
     const block = page.locator('[role="button"]', { hasText: 'Reserve moving van' });
     await expect(block).toBeVisible();
     await block.scrollIntoViewIfNeeded();
-    await expect(block).toHaveCSS('touch-action', 'pan-y');
-    await expect(block.locator('.touch-none').first()).toHaveCSS('touch-action', 'none');
 
     // Touch-dragging near the block's right padding moves the block instead of scrolling/cancelling
     const boxBefore = await block.boundingBox();
@@ -114,15 +141,6 @@ test('Schedule block activates on Space and supports touch dragging without bloc
     await expect.poll(() => scroller.evaluate(el => el.scrollTop)).toBeGreaterThan(scrollBefore);
     const startAfterSwipe = await page.evaluate(() => JSON.parse(localStorage.getItem('scheduledItems') || '[]')[0].startTimeMinutes);
     expect(startAfterSwipe).toBe(startAfterDrag);
-
-    await block.focus();
-    await page.keyboard.press('Space');
-    const dialog = page.getByRole('dialog', { name: 'Edit block' });
-    await expect(dialog).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(block).toBeFocused();
   } finally {
     await context.close();
   }
