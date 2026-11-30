@@ -52,6 +52,7 @@ Shown at 12 to 20 px, mostly 16; one drawing serves all of them. Gaps are tested
 - `repeat` is the open circle with an arrowhead closing the gap, so it has no dot.
 - `board` has one divider and a dot. Two dividers closed up at 16 px.
 - `tasks` holds a check. A dot and lines read as a face.
+- The slider knobs are dots of radius 1.75. At 1.1 they merged with their tracks at 16 px and the icon read as two dashed lines.
 - The gear's hub is a dot, not a ring: a ring closes up at 16 px.
 - The logo, favicon, PNG app icons, timer rings and backdrop art are not part of the set.
 
