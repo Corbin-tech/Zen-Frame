@@ -127,6 +127,22 @@ test('the timer face link opens More ways to personalize at Timer style', async 
   const panel = page.getByRole('dialog', { name: 'Settings' });
   await expect(panel.getByRole('button', { name: 'More ways to personalize' })).toHaveAttribute('aria-expanded', 'true');
   await expect(panel.getByRole('group', { name: 'Timer style' })).toBeInViewport();
+  await expect(panel.getByRole('group', { name: 'Timer style' }).getByRole('button').first()).toBeFocused();
+});
+
+test('the monthly reflection keeps a deleted cluster name', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 22, 12));
+  await page.addInitScript(() => {
+    localStorage.clear();
+    localStorage.setItem('activeTab', 'insights');
+    localStorage.setItem('settings', JSON.stringify({ recapSeenMonths: ['2026-11'] }));
+    localStorage.setItem('todos', '[]');
+    localStorage.setItem('history', JSON.stringify([
+      { taskId: 'gone-task', title: 'Old lab', clusterId: 'gone-cluster', clusterName: 'Biology', dueDate: null, at: '2026-11-20T10:00:00.000Z' }
+    ]));
+  });
+  await page.goto('/');
+  await expect(page.locator('[x-text="recapReflection"]')).toHaveText('1 finished task, across 1 day. Biology came up most.');
 });
 
 for (const width of [320, 390]) {

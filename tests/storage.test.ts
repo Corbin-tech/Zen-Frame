@@ -26,6 +26,18 @@ test('replacing an exported backup removes app keys absent from the backup', () 
   expect(localStorage.getItem('unrelated')).toBe('keep');
 });
 
+test('an exported backup carries disclosure preferences', () => {
+  localStorage.setItem('insightsDetails', 'open');
+  localStorage.setItem('settingsMore', 'closed');
+  const backup = exportBackup();
+  localStorage.setItem('insightsDetails', 'closed');
+  localStorage.removeItem('settingsMore');
+
+  expect(importBackup(backup).ok).toBe(true);
+  expect(localStorage.getItem('insightsDetails')).toBe('open');
+  expect(localStorage.getItem('settingsMore')).toBe('closed');
+});
+
 test('an empty backup clears app data without touching unrelated keys', () => {
   const backup = exportBackup();
   localStorage.setItem('goals', '[]');
