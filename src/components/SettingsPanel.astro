@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // Settings: a panel that slides in from the right. Open it with the "open-settings" window event.
 // { section: "zen" } in the event's detail scrolls to that section (see data-settings-section),
 // opening "More ways to personalize" first when the section sits inside it.
@@ -60,7 +61,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                 class="touch-target inline-flex items-center justify-center p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:text-gray-200 dark:hover:bg-slate-800 transition-colors"
                 aria-label="Close settings"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                <Icon name="close" class="w-5 h-5" />
             </button>
         </header>
 
@@ -636,7 +637,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                                 x-bind:aria-label="`Play ${sound.label}`"
                                 title="Preview"
                             >
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M8 5.14v13.72a1 1 0 001.5.86l11-6.86a1 1 0 000-1.72l-11-6.86A1 1 0 008 5.14z" /></svg>
+                                <Icon name="play" class="w-4 h-4" />
                             </button>
                         </li>
                     </template>

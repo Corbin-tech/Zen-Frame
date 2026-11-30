@@ -1,36 +1,38 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import type { IconName } from '../lib/icons';
 import EnsoMark from '../components/EnsoMark.astro';
 import DarkModeToggle from '../components/darkModeToggle.astro';
 
-const plannedFeatures = [
+const plannedFeatures: { category: string; title: string; body: string; detail: string; icon: IconName }[] = [
 	{
 		category: 'A little help getting started',
 		title: 'Turn a big task into a small next step.',
 		body: 'Optional Zen Frame Plus AI helpers will suggest manageable steps, turn a brain dump into tasks, and offer realistic time estimates. You can edit or discard a preview before anything changes.',
 		detail: 'Suggestions, not decisions. You stay in control.',
-		icon: 'M8 5h12M8 12h8M8 19h4M3 5h.01M3 12h.01M3 19h.01',
+		icon: 'list',
 	},
 	{
 		category: 'Less clutter, more room',
 		title: 'Helpful tools. A quieter task list.',
 		body: 'Compact breakdown controls will keep help close to the task without crowding your list. In Zen Mode, just the next step will take the spotlight.',
 		detail: 'More space for the work in front of you.',
-		icon: 'M4 5h16M4 12h10M4 19h16M18 10l3 2-3 2',
+		icon: 'timeline',
 	},
 	{
 		category: 'Your choice, always',
 		title: 'Know what you share. Choose when.',
 		body: 'Before you use Plus task helpers, clear privacy information and an opt-in choice will explain what text is sent for a suggestion. You will be able to turn the helpers off again.',
 		detail: 'Optional assistance, with permission first.',
-		icon: 'M12 3l8 3v6c0 4-5 8-8 9-3-1-8-5-8-9V6l8-3ZM8 12l3 3 5-6',
+		icon: 'shield',
 	},
 	{
 		category: 'Progress at a glance',
 		title: 'See the next step, not the whole mountain.',
 		body: 'A saved checklist will fold into one calm progress line, showing how far you have come and what is next. Expand it when you want the details; keep it tucked away when you do not.',
 		detail: 'Small steps, with a little more breathing room.',
-		icon: 'M4 12l4 4 6-8M14 16h6M17 9h3',
+		icon: 'checklist',
 	},
 ];
 ---
@@ -105,7 +107,7 @@ const plannedFeatures = [
 						<li class="panel flex flex-col p-6 sm:p-8">
 							<div class="mb-7 flex items-center justify-between gap-4">
 								<div class="flex h-11 w-11 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300" aria-hidden="true">
-									<svg viewBox="0 0 24 24" class="h-5 w-5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d={feature.icon} /></svg>
+									<Icon name={feature.icon} class="h-5 w-5" />
 								</div>
 								<span class="rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 dark:border-white/15 dark:text-gray-300">Planned</span>
 							</div>

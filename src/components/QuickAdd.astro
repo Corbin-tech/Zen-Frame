@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // Quick add: a window for creating a task or cluster from any tab, opened with the
 // top bar's New button, the N key, or the "open-quick-add" window event
 // (detail: { mode: 'task' | 'cluster', text?, parentId? }).
@@ -135,7 +136,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
         class="fixed z-50 bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 pl-4 pr-2 py-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-slate-900 shadow-lg text-sm"
         role="status"
     >
-        <svg class="w-4 h-4 text-teal-400 dark:text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+        <Icon name="check" class="w-4 h-4 text-teal-400 dark:text-teal-600" />
         <span x-text="toast"></span>
         <button type="button" x-on:click="reveal(lastId, true)" class="ml-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 dark:bg-slate-900/10 dark:hover:bg-slate-900/20">Show</button>
     </div>

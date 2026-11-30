@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // Goals, the weekly check-in, and notes. Data lives in $store.goals (src/stores/goalsStore.ts).
 const panel = 'panel';
 const panelTitle = 'text-base font-semibold text-gray-900 dark:text-white';
@@ -61,7 +62,7 @@ const prompts = [
                             <p class="editorial mt-1 text-lg font-normal text-gray-900 dark:text-white" x-text="celebratedGoal?.title"></p>
                         </div>
                         <button type="button" x-on:click="celebratedGoal = null" class={iconButton} aria-label="Dismiss goal celebration">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            <Icon name="close" class="w-4 h-4" />
                         </button>
                     </div>
                     <p x-show="celebratedGoal?.celebration" class="text-sm text-gray-700 dark:text-gray-200">
@@ -191,11 +192,11 @@ const prompts = [
                     </div>
                     <div class="flex items-center gap-1">
                         <button type="button" class={iconButton} x-on:click="changeWeek(-7)" aria-label="Previous week">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                            <Icon name="chevron-left" class="w-4 h-4" />
                         </button>
                         <button type="button" x-on:click="changeWeek(0)" x-bind:disabled="week === thisWeek" class="touch-height px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-200 disabled:opacity-40">This week</button>
                         <button type="button" class={iconButton} x-on:click="changeWeek(7)" x-bind:disabled="week === thisWeek" aria-label="Next week">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                            <Icon name="chevron-right" class="w-4 h-4" />
                         </button>
                     </div>
                 </div>
@@ -304,7 +305,7 @@ const prompts = [
                                             class={`${iconButton} shrink-0 hover:!text-red-500`}
                                             x-bind:aria-label="`Remove intention ${idx + 1}`"
                                         >
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                            <Icon name="close" class="w-3.5 h-3.5" />
                                         </button>
                                     </div>
                                     <div class="pl-6 flex items-center gap-2">
@@ -466,7 +467,7 @@ const prompts = [
                                 aria-label="Delete win"
                                 title="Delete"
                             >
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                <Icon name="trash" class="w-3.5 h-3.5" />
                             </button>
                         </li>
                     </template>
@@ -519,10 +520,10 @@ const prompts = [
                                 <span x-text="$dates.daysAgoText($dates.toDateKey(new Date(note.updatedAt)))"></span>
                                 <span class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                                     <button type="button" class={iconButton} x-on:click="$store.goals.updateNote(note.id, { pinned: !note.pinned })" x-bind:aria-label="note.pinned ? 'Unpin note' : 'Pin note'" x-bind:title="note.pinned ? 'Unpin' : 'Pin'">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-bind:class="note.pinned && 'fill-current'"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+                                        <Icon name="bookmark" class="w-3.5 h-3.5" x-bind:class="note.pinned && 'fill-current'" />
                                     </button>
                                     <button type="button" class={`${iconButton} hover:!text-red-500`} x-on:click="$store.goals.removeNote(note.id)" aria-label="Delete note" title="Delete">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        <Icon name="trash" class="w-3.5 h-3.5" />
                                     </button>
                                 </span>
                             </div>
