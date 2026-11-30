@@ -117,7 +117,11 @@ export function exportBackupWithReport(): { json: string; skipped: BackupKey[] }
       data[key] = raw;
     } else {
       try {
-        data[key] = JSON.parse(raw);
+        const value = JSON.parse(raw);
+        // Null schedule entries are ignored when the app loads but rejected on import.
+        data[key] = key === "scheduledItems" && Array.isArray(value)
+          ? value.filter(item => item !== null)
+          : value;
       } catch {
         skipped.push(key);
       }
