@@ -61,32 +61,71 @@ test('Insights 30-day Details BarCharts use roving tabindex (1 Tab stop per char
   await expect(firstBar).toHaveAttribute('tabindex', '-1');
 });
 
-test('Schedule block activates on Space and uses touch-action: none for dragging', async ({ page }) => {
-  const today = new Date();
-  const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  await page.addInitScript(({ items, date }) => {
-    localStorage.setItem('todos', JSON.stringify(items));
-    localStorage.setItem('scheduledItems', JSON.stringify([
-      { id: 'b1', taskId: 't2', date, startTimeMinutes: 600, endTimeMinutes: 660 },
-    ]));
-  }, { items: SEED_TASKS, date: dateKey });
+test('Schedule block activates on Space and supports touch dragging without blocking checkbox scrolling', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const swipe = async (x: number, yStart: number, yEnd: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: yStart, id: 1 }] });
+    for (let step = 1; step <= 8; step++) {
+      const y = yStart + ((yEnd - yStart) * step) / 8;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
 
-  await page.goto('/');
-  await page.locator('[data-tab="schedule"]').click();
+  try {
+    const today = new Date();
+    const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    await page.addInitScript(({ items, date }) => {
+      localStorage.setItem('todos', JSON.stringify(items));
+      localStorage.setItem('scheduledItems', JSON.stringify([
+        { id: 'b1', taskId: 't2', date, startTimeMinutes: 600, endTimeMinutes: 660 },
+      ]));
+    }, { items: SEED_TASKS, date: dateKey });
 
-  const block = page.locator('[role="button"]', { hasText: 'Reserve moving van' });
-  await expect(block).toBeVisible();
-  await expect(block).toHaveCSS('touch-action', 'pan-y');
-  await expect(block.locator('.touch-none').first()).toHaveCSS('touch-action', 'none');
+    await page.goto('/');
+    await page.locator('[data-tab="schedule"]').click();
 
-  await block.focus();
-  await page.keyboard.press('Space');
-  const dialog = page.getByRole('dialog', { name: 'Edit block' });
-  await expect(dialog).toBeVisible();
+    const block = page.locator('[role="button"]', { hasText: 'Reserve moving van' });
+    await expect(block).toBeVisible();
+    await block.scrollIntoViewIfNeeded();
+    await expect(block).toHaveCSS('touch-action', 'pan-y');
+    await expect(block.locator('.touch-none').first()).toHaveCSS('touch-action', 'none');
 
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(block).toBeFocused();
+    // Touch-dragging near the block's right padding moves the block instead of scrolling/cancelling
+    const boxBefore = await block.boundingBox();
+    if (!boxBefore) throw new Error('block has no bounding box');
+    await swipe(boxBefore.x + boxBefore.width - 4, boxBefore.y + boxBefore.height / 2, boxBefore.y + boxBefore.height / 2 + 80);
+
+    await expect.poll(async () => {
+      const items = await page.evaluate(() => JSON.parse(localStorage.getItem('scheduledItems') || '[]'));
+      return items[0]?.startTimeMinutes;
+    }).toBeGreaterThan(600);
+
+    // Touch-swiping over the checkbox's enlarged hit area scrolls the timeline without moving the block
+    const startAfterDrag = await page.evaluate(() => JSON.parse(localStorage.getItem('scheduledItems') || '[]')[0].startTimeMinutes);
+    const scroller = page.locator('[x-ref="scroller"]');
+    const scrollBefore = await scroller.evaluate(el => el.scrollTop);
+    const cbBox = await block.getByRole('checkbox').boundingBox();
+    if (!cbBox) throw new Error('checkbox has no bounding box');
+    await swipe(cbBox.x + cbBox.width / 2, cbBox.y - 6, cbBox.y - 126);
+
+    await expect.poll(() => scroller.evaluate(el => el.scrollTop)).toBeGreaterThan(scrollBefore);
+    const startAfterSwipe = await page.evaluate(() => JSON.parse(localStorage.getItem('scheduledItems') || '[]')[0].startTimeMinutes);
+    expect(startAfterSwipe).toBe(startAfterDrag);
+
+    await block.focus();
+    await page.keyboard.press('Space');
+    const dialog = page.getByRole('dialog', { name: 'Edit block' });
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(block).toBeFocused();
+  } finally {
+    await context.close();
+  }
 });
 
 test('Settings restores focus to the visible Sidebar trigger after switching from Top bar', async ({ page }) => {
