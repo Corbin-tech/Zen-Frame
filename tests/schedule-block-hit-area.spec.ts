@@ -13,7 +13,7 @@ test('tapping the enlarged hit area of a block checkbox ticks it without opening
       parentId: null, createdAt: '2026-11-20T09:00:00.000Z', dueDate: null,
     }]));
     localStorage.setItem('scheduledItems', JSON.stringify([{
-      id: 'block', taskId: 'task', date: '2026-11-20', startTimeMinutes: 600, endTimeMinutes: 660,
+      id: 'block', taskId: 'task', date: '2026-11-20', startTimeMinutes: 600, endTimeMinutes: 615,
     }]));
   });
   await page.goto('/');

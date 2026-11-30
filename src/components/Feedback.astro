@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // Send feedback: a short form that opens the person's email app with the message filled in,
 // addressed to feedbackEmail in src/data/site.json. Open it with the "open-feedback" window event.
 // While feedbackEmail is empty, the form copies the message instead so nothing is lost.
@@ -40,7 +41,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     <p class="text-sm text-gray-500 dark:text-gray-400">Ideas, bugs, and kind words all help shape Zen Frame.</p>
                 </div>
                 <button type="button" x-ref="close" x-on:click="close()" class="touch-target inline-flex items-center justify-center p-2 -m-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:text-gray-200 dark:hover:bg-slate-800" aria-label="Close feedback">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <Icon name="close" class="w-5 h-5" />
                 </button>
             </div>
 
@@ -73,9 +74,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                             x-bind:title="ratingWords[n]"
                             class="p-1 rounded-md transition-transform hover:scale-110"
                         >
-                            <svg class="w-7 h-7 transition-colors" viewBox="0 0 24 24" aria-hidden="true" x-bind:class="n <= rating ? 'text-amber-400' : 'text-gray-300 dark:text-slate-600'">
-                                <path fill="currentColor" stroke="none" d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.11a.56.56 0 00.47.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.18.56l1.28 5.39a.56.56 0 01-.84.61l-4.72-2.89a.56.56 0 00-.59 0L6.98 20.54a.56.56 0 01-.84-.61l1.29-5.39a.56.56 0 00-.18-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.47-.35L11.48 3.5z" />
-                            </svg>
+                            <Icon name="star" class="w-7 h-7 transition-colors fill-current" x-bind:class="n <= rating ? 'text-amber-400' : 'text-gray-300 dark:text-slate-600'" />
                         </button>
                     </template>
                     <span class="self-center ml-2 text-sm text-gray-500 dark:text-gray-400" x-text="ratingWords[rating]"></span>
@@ -121,7 +120,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
         <!-- Done -->
         <div x-show="step === 'sent'" class="p-8 text-center">
             <span class="mx-auto grid place-items-center w-12 h-12 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                <Icon name="check" class="w-6 h-6" />
             </span>
             <h2 class="mt-4 text-lg font-semibold text-gray-900 dark:text-white">Thank you</h2>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" x-text="email

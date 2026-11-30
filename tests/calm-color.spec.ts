@@ -42,19 +42,20 @@ for (const theme of ['light', 'dark'] as const) {
 test('cluster secondary actions meet 4.5:1 on the dark cluster surface', async ({ page }) => {
   await seed(page, 'dark');
   await openView(page, 'taskmanager');
+  const ratioFor = (name: string) => page.getByRole('button', { name }).filter({ visible: true }).first().evaluate(el => {
+    const rgb = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+    const lum = ([r, g, b]: number[]) => {
+      const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    let surface: Element | null = el;
+    while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
+    const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(getComputedStyle(surface!).backgroundColor))].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  });
   for (const name of ['Add a task to Biology', 'Completed (1)']) {
-    const control = page.getByRole('button', { name }).filter({ visible: true }).first();
-    const ratio = await control.evaluate(el => {
-      const rgb = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-      const lum = ([r, g, b]: number[]) => {
-        const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-      };
-      let surface: Element | null = el;
-      while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
-      const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(getComputedStyle(surface!).backgroundColor))].sort((x, y) => y - x);
-      return (a + 0.05) / (b + 0.05);
-    });
-    expect(ratio, name).toBeGreaterThanOrEqual(4.5);
+    expect(await ratioFor(name), name).toBeGreaterThanOrEqual(4.5);
   }
+  await page.getByRole('button', { name: 'Completed (1)' }).click();
+  expect(await ratioFor('Clear completed'), 'Clear completed').toBeGreaterThanOrEqual(4.5);
 });

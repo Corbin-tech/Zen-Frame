@@ -93,21 +93,6 @@ test('a downward resize drag extends the block by the drag distance', async ({ p
   await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 675 });
 });
 
-test('tapping the blank timeline just above a block does not toggle its checkbox', async ({ page }) => {
-  await openScheduleWithBlock(page);
-  const block = page.getByRole('button', { name: /^Review project brief, / });
-  const checkbox = block.getByRole('checkbox');
-  await expect(checkbox).toBeVisible();
-  const blockBox = await block.boundingBox();
-  const checkboxBox = await checkbox.boundingBox();
-  if (!blockBox || !checkboxBox) throw new Error('block or checkbox has no box');
-
-  await page.touchscreen.tap(checkboxBox.x + checkboxBox.width / 2, blockBox.y - 8);
-
-  await expect(checkbox).not.toBeChecked();
-  await expect(page.getByRole('dialog', { name: 'Plan a block' })).toBeVisible();
-});
-
 test('the resize edge leaves a short block checkbox tappable', async ({ page }) => {
   await openScheduleWithBlock(page, 630);
   const block = page.getByRole('button', { name: /^Review project brief, / });

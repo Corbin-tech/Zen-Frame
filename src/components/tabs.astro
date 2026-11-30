@@ -1,4 +1,6 @@
 ---
+import Icon from './Icon.astro';
+import type { IconName } from '../lib/icons';
 import PomoTimer from './pomoTimer.astro';
 import ZenToDoList from './zenToDoList.astro';
 import TaskManager from './taskManager.astro';
@@ -17,46 +19,46 @@ import ZenBackdrop from './ZenBackdrop.astro';
 import EnsoMark from './EnsoMark.astro';
 import { AREAS } from '../lib/nav';
 
-const tabs = [
+const tabs: { id: string; label: string; icon: IconName }[] = [
     {
         id: 'dashboard',
         label: 'Overview',
-        icon: 'M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z'
+        icon: 'dashboard'
     },
     {
         id: 'taskmanager',
         label: 'Tasks',
-        icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'
+        icon: 'tasks'
     },
     {
         id: 'board',
         label: 'Board',
-        icon: 'M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2'
+        icon: 'board'
     },
     {
         id: 'schedule',
         label: 'Schedule',
-        icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
+        icon: 'calendar'
     },
     {
         id: 'goals',
         label: 'Goals',
-        icon: 'M3 21V4m0 0h11l-1.5 4L14 12H3'
+        icon: 'flag'
     },
     {
         id: 'insights',
         label: 'Insights',
-        icon: 'M3 3v18h18M7 15l4-4 3 3 5-6'
+        icon: 'chart'
     },
     {
         id: 'pomodoro',
         label: 'Timer',
-        icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
+        icon: 'clock'
     },
     {
         id: 'zenmode',
         label: 'Next step',
-        icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'
+        icon: 'sparkles'
     }
 ];
 const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
@@ -92,7 +94,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                 x-bind:aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
                 x-bind:title="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
             >
-                <svg class="w-4 h-4 transition-transform" x-bind:class="collapsed && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
+                <Icon name="chevrons-left" class="w-4 h-4 transition-transform" x-bind:class="collapsed && 'rotate-180'" />
             </button>
         </div>
 
@@ -103,7 +105,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
             aria-label="New task or cluster (N)"
             title="New task or cluster (N)"
         >
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14m7-7H5" /></svg>
+            <Icon name="plus" class="w-4 h-4 shrink-0" />
             <span x-show="!collapsed">New</span>
         </button>
 
@@ -127,9 +129,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                                         aria-label={tab.label}
                                         title={tab.label}
                                     >
-                                        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={tab.icon} />
-                                        </svg>
+                                        <Icon name={tab.icon} class="w-5 h-5 shrink-0" />
                                         <span x-show="!collapsed" class="truncate">{tab.label}</span>
                                     </button>
                                 </li>
@@ -164,8 +164,8 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                 x-bind:aria-label="$store.theme.current === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
                 x-bind:title="$store.theme.current === 'dark' ? 'Light mode' : 'Dark mode'"
             >
-                <svg class="w-5 h-5 dark:hidden" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" stroke="none" d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" /></svg>
-                <svg class="hidden w-5 h-5 dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                <Icon name="moon" class="w-5 h-5 dark:hidden" />
+                <Icon name="sun" class="hidden w-5 h-5 dark:block" />
             </button>
             <button
                 type="button"
@@ -174,7 +174,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                 aria-label="Open settings"
                 title="Settings"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <Icon name="gear" class="w-5 h-5" />
             </button>
         </div>
     </aside>
@@ -236,9 +236,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                                     class="shrink-0 flex items-center justify-center gap-1.5 touch-target px-2.5 sm:px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap select-none transition-colors focus-visible:-outline-offset-2"
                                 >
                                     <!-- Phones show labels only, so the four Library views fit at 320px -->
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="hidden sm:block w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={tab.icon} />
-                                    </svg>
+                                    <Icon name={tab.icon} class="hidden sm:block w-4 h-4" />
                                     {tab.label}
                                 </button>
                             );
@@ -284,7 +282,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                 aria-label="New task or cluster (N)"
                 title="New task or cluster (N)"
             >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14m7-7H5" /></svg>
+                <Icon name="plus" class="w-4 h-4" />
                 <span class="hidden xl:inline">New</span>
             </button>
             <!-- Phones switch theme in Settings, to leave room for the tabs -->
@@ -296,7 +294,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                 aria-label="Open settings"
                 title="Settings"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <Icon name="gear" class="w-5 h-5" />
             </button>
         </div>
 

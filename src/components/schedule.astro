@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import { START_HOUR, END_HOUR, HOUR_HEIGHT, SLOT_MINUTES } from '../lib/timeline';
 import { formatTime, toTimeValue } from '../lib/dates';
 import AutoPlanPanel from './AutoPlanPanel.astro';
@@ -47,10 +48,10 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white" x-text="viewMonthLabel"></h3>
                     <div class="flex items-center">
                         <button type="button" class={iconButton} x-on:click="shiftMonth(-1)" aria-label="Previous month">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                            <Icon name="chevron-left" class="w-4 h-4" />
                         </button>
                         <button type="button" class={iconButton} x-on:click="shiftMonth(1)" aria-label="Next month">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                            <Icon name="chevron-right" class="w-4 h-4" />
                         </button>
                     </div>
                 </div>
@@ -64,7 +65,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         <button
                             type="button"
                             x-on:click="selectDate(day.date)"
-                            class="touch-height relative aspect-square rounded-lg text-sm tabular-nums flex items-center justify-center transition-colors"
+                            class="touch-height w-full relative aspect-square rounded-lg text-sm tabular-nums flex items-center justify-center transition-colors"
                             x-bind:class="day.date === selectedDate
                                 ? 'bg-teal-600 text-white font-semibold shadow-sm'
                                 : day.date === todayKey
@@ -125,7 +126,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 class="shrink-0 inline-flex items-center justify-center touch-target p-1 rounded-md text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/40"
                                 x-bind:aria-label="`Schedule ${task.todo}`"
                             >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" /></svg>
+                                <Icon name="plus" class="w-4 h-4" />
                             </button>
                         </li>
                     </template>
@@ -144,7 +145,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 </div>
                 <div class="flex items-center gap-1">
                     <button type="button" class={iconButton} x-on:click="selectDate($dates.addDays(selectedDate, -1))" aria-label="Previous day">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                        <Icon name="chevron-left" class="w-5 h-5" />
                     </button>
                     <button
                         type="button"
@@ -153,14 +154,14 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         class="px-2 py-1 text-sm font-medium rounded-lg text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 transition-colors"
                     >Today</button>
                     <button type="button" class={iconButton} x-on:click="selectDate($dates.addDays(selectedDate, 1))" aria-label="Next day">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                        <Icon name="chevron-right" class="w-5 h-5" />
                     </button>
                     <button
                         type="button"
                         x-on:click="openModalFor(null)"
                         class="btn-primary ml-2 px-3 py-1.5"
                     >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" /></svg>
+                        <Icon name="plus" class="w-4 h-4" />
                         Add block
                     </button>
                 </div>
@@ -228,39 +229,33 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         <!-- Scheduled blocks -->
                         <template x-for="block in blocks" :key="block.id">
                             <div
-                                class="absolute z-10 touch-none"
-                                x-bind:class="{ 'z-30': drag && drag.itemId === block.id && drag.moved }"
+                                class="absolute z-10 rounded-lg pl-2.5 pr-2 py-1 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-none transition-shadow"
+                                x-bind:class="{ 'opacity-60': block.completed, 'z-30 shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
                                 x-bind:style="block.style"
+                                x-on:pointerdown.stop="startMove($event, block)"
+                                role="button"
+                                tabindex="0"
+                                x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
+                                x-on:keydown.enter="openModalFor(block.taskId, block.item)"
                             >
-                                <div
-                                    class="h-full rounded-lg pl-2.5 pr-2 py-1 overflow-hidden cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md transition-shadow"
-                                    x-bind:class="{ 'opacity-60': block.completed, 'shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
-                                    x-bind:style="block.visualStyle"
-                                    x-on:pointerdown.stop="startMove($event, block)"
-                                    role="button"
-                                    tabindex="0"
-                                    x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
-                                    x-on:keydown.enter="openModalFor(block.taskId, block.item)"
-                                >
-                                    <div class="flex items-start gap-2 min-w-0 h-full">
-                                        <!-- A class meeting (a cluster block) is not a to-do -->
-                                        <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
-                                        <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
-                                            <input name="block-done"
-                                                type="checkbox"
-                                                class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
-                                                x-bind:checked="block.completed"
-                                                x-on:click.stop="$store.todos.toggleBlockDone(block.item, selectedDate)"
-                                                x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
-                                            />
-                                        </label>
-                                        <div class="min-w-0 leading-tight overflow-hidden h-full">
-                                            <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
-                                                <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
-                                                <svg x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                                            </p>
-                                            <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
-                                        </div>
+                                <div class="flex items-start gap-2 min-w-0 h-full">
+                                    <!-- A class meeting (a cluster block) is not a to-do -->
+                                    <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
+                                    <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
+                                        <input name="block-done"
+                                            type="checkbox"
+                                            class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
+                                            x-bind:checked="block.completed"
+                                            x-on:click.stop="$store.todos.toggleBlockDone(block.item, selectedDate)"
+                                            x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
+                                        />
+                                    </label>
+                                    <div class="min-w-0 leading-tight overflow-hidden h-full">
+                                        <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
+                                            <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
+                                            <Icon name="repeat" x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" />
+                                        </p>
+                                        <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
                                     </div>
                                 </div>
                                 <!-- Bottom edge resizes the block -->
@@ -308,7 +303,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         <p class="text-sm text-gray-500 dark:text-gray-400" x-text="$dates.formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })"></p>
                     </div>
                     <button type="button" x-ref="closeModal" class={iconButton} x-on:click="closeModal()" aria-label="Close">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        <Icon name="close" class="w-5 h-5" />
                     </button>
                 </div>
 
@@ -361,7 +356,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                         class="shrink-0 text-xs font-medium px-1 rounded bg-gray-100 text-gray-600 dark:bg-slate-700 dark:text-gray-300"
                                         x-text="plannedDateOf(task.id) ? `Planned ${$dates.formatDate(plannedDateOf(task.id))}` : ''"
                                     ></span>
-                                    <svg x-show="taskMode === 'existing' && selectedTaskId === task.id" class="w-4 h-4 shrink-0 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                    <Icon name="check" x-show="taskMode === 'existing' && selectedTaskId === task.id" class="w-4 h-4 shrink-0 text-teal-600" />
                                 </button>
                             </li>
                         </template>
@@ -378,7 +373,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                     <span class="w-2.5 h-2.5 rounded shrink-0" x-bind:style="`background-color: ${$store.todos.clusterColor(cluster.id)};`"></span>
                                     <span class="flex-1 min-w-0 truncate font-medium" x-text="cluster.todo"></span>
                                     <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">Cluster</span>
-                                    <svg x-show="taskMode === 'existing' && selectedTaskId === cluster.id" class="w-4 h-4 shrink-0 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                    <Icon name="check" x-show="taskMode === 'existing' && selectedTaskId === cluster.id" class="w-4 h-4 shrink-0 text-teal-600" />
                                 </button>
                             </li>
                         </template>
@@ -389,7 +384,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 class="w-full flex items-center gap-2 px-3 py-2 text-left text-sm transition-colors"
                                 x-bind:class="taskMode === 'new' ? 'bg-teal-50 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200' : 'text-teal-700 dark:text-teal-300 hover:bg-gray-50 dark:hover:bg-slate-700/60'"
                             >
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" /></svg>
+                                <Icon name="plus" class="w-4 h-4 shrink-0" />
                                 <span class="truncate" x-text="`Create “${query.trim()}”`"></span>
                             </button>
                         </li>
@@ -446,7 +441,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     </div>
                     <p x-show="duration <= 0" class="text-sm text-red-600 dark:text-red-400">The block must end after it starts.</p>
                     <p x-show="conflicts.length" class="flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
-                        <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+                        <Icon name="warning" class="w-4 h-4 mt-0.5 shrink-0" />
                         <span x-text="`Overlaps ${conflicts.join(', ')}`"></span>
                     </p>
                 </div>
@@ -732,8 +727,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         title: task?.todo || 'Deleted task',
                         subtitle: [this.formatRange(start, end), clusterName].filter(Boolean).join(' · '),
                         completed: this.$store.todos.isBlockDone(item, this.selectedDate),
-                        style: `top: ${top}px; height: ${height}px; left: calc(${(column / columns) * 100}% + 4px); width: calc(${100 / columns}% - 8px);`,
-                        visualStyle: `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); border-left: 3px solid ${color};`
+                        style: `top: ${top}px; height: ${height}px; left: calc(${(column / columns) * 100}% + 4px); width: calc(${100 / columns}% - 8px); ` +
+                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); border-left: 3px solid ${color};`
                     };
                 });
             },

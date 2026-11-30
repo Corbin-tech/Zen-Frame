@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import QuickTaskInput from './QuickTaskInput.astro';
 import TaskRow from './TaskRow.astro';
 
@@ -44,7 +45,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         <div class="flex flex-wrap items-center gap-2">
             <label for="tm-search" class="sr-only">Search tasks</label>
             <div class="relative">
-                <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" /></svg>
+                <Icon name="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <input
                     id="tm-search"
                     name="tm-search"
@@ -129,9 +130,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                         x-bind:aria-expanded="doneOpen || searching"
                         aria-controls="done-inbox"
                     >
-                        <svg class="w-3.5 h-3.5 transition-transform duration-200" x-bind:class="doneOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
+                        <Icon name="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200" x-bind:class="doneOpen ? 'rotate-180' : ''" />
                         <span class="tabular-nums" x-text="`Completed (${doneTasksIn(null).length})`"></span>
                     </button>
                     <div x-show="doneOpen || searching" x-cloak id="done-inbox" class="mt-2 space-y-4">
@@ -143,7 +142,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                         <button
                             type="button"
                             x-on:click="$store.todos.clearClusterCompleted(null)"
-                            class="px-2 py-1 rounded-lg text-sm text-gray-500 hover:text-red-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-slate-700/50 transition-colors"
+                            class="touch-height px-2 py-1 rounded-lg text-sm text-gray-500 hover:text-red-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-red-400 dark:hover:bg-slate-700/50 transition-colors"
                         >Clear completed</button>
                     </div>
                 </div>
@@ -235,9 +234,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                             x-bind:title="cluster.isPinned ? 'Unpin this cluster' : 'Pin this cluster'"
                             x-bind:aria-label="cluster.isPinned ? 'Unpin this cluster' : 'Pin this cluster'"
                         >
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-bind:class="{'fill-current': cluster.isPinned}">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                            </svg>
+                            <Icon name="bookmark" class="w-5 h-5" x-bind:class="{'fill-current': cluster.isPinned}" />
                         </button>
 
                         <!-- Ordering and delete: shown on hover or focus, always on touch screens -->
@@ -251,9 +248,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                                     :class="$store.todos.isFirstCluster(cluster.id) ? 'opacity-30 cursor-not-allowed' : ''"
                                     aria-label="Move cluster up"
                                 >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
-                                    </svg>
+                                    <Icon name="chevron-up" class="w-4 h-4" />
                                 </button>
                                 <button 
                                     @click="$store.todos.shiftCluster(cluster.id, 1)"
@@ -262,9 +257,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                                     :class="$store.todos.isLastCluster(cluster.id) ? 'opacity-30 cursor-not-allowed' : ''"
                                     aria-label="Move cluster down"
                                 >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                    </svg>
+                                    <Icon name="chevron-down" class="w-4 h-4" />
                                 </button>
                             </div>
                             
@@ -274,9 +267,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                                 class="inline-flex items-center justify-center touch-target p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 rounded-lg opacity-100 transition-all"
                                 aria-label="Delete cluster"
                             >
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                </svg>
+                                <Icon name="trash" class="w-5 h-5" />
                             </button>
                         </div>
                     </div>
@@ -294,7 +285,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                         x-on:click="$dispatch('open-quick-add', { mode: 'task', parentId: cluster.id })"
                         class="touch-height mt-1 ml-1 sm:ml-3 flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm text-gray-500 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-gray-200 dark:hover:bg-slate-700/50 transition-colors"
                     >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                        <Icon name="plus" class="w-4 h-4" />
                         <span x-text="`Add a task to ${cluster.todo}`"></span>
                     </button>
 
@@ -312,9 +303,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                             x-bind:aria-expanded="doneOpen || searching"
                             x-bind:aria-controls="`done-${cluster.id}`"
                         >
-                            <svg class="w-3.5 h-3.5 transition-transform duration-200" x-bind:class="doneOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                            </svg>
+                            <Icon name="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200" x-bind:class="doneOpen ? 'rotate-180' : ''" />
                             <span class="tabular-nums" x-text="`Completed (${doneTasksIn(cluster.id).length})`"></span>
                         </button>
                         <div x-show="doneOpen || searching" x-cloak x-bind:id="`done-${cluster.id}`" class="mt-2 space-y-4 pl-1 sm:pl-3">
@@ -326,7 +315,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                             <button
                                 type="button"
                                 x-on:click="$store.todos.clearClusterCompleted(cluster.id)"
-                                class="px-2 py-1 rounded-lg text-sm text-gray-500 hover:text-red-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-slate-700/50 transition-colors"
+                                class="touch-height px-2 py-1 rounded-lg text-sm text-gray-500 hover:text-red-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-red-400 dark:hover:bg-slate-700/50 transition-colors"
                             >Clear completed</button>
                         </div>
                     </div>
