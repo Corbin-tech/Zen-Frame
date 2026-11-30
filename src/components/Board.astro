@@ -315,8 +315,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                         class="block w-full p-1 text-sm bg-transparent border-none resize-none focus:ring-0 text-gray-900 dark:text-white placeholder-gray-400"
                     ></textarea>
                     <div class="flex items-center justify-end gap-2 pt-1">
-                        <button type="button" x-on:click="adding = null" class="px-2.5 py-1 text-xs font-medium rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-600">Cancel</button>
-                        <button type="submit" class="px-2.5 py-1 text-xs font-medium rounded-md bg-teal-600 text-white hover:bg-teal-700 shadow-sm">Add</button>
+                        <button type="button" x-on:click="adding = null" class="touch-target inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-600">Cancel</button>
+                        <button type="submit" class="touch-target inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md bg-teal-600 text-white hover:bg-teal-700 shadow-sm">Add</button>
                     </div>
                 </form>
 
@@ -334,7 +334,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                     type="button"
                     x-show="column.id === 'done' && tasksIn('done').length > doneLimit"
                     x-on:click="doneLimit = Infinity"
-                    class="px-2 py-1.5 rounded-lg text-sm font-medium text-teal-700 dark:text-teal-400 hover:bg-white/70 dark:hover:bg-slate-700/50 transition-colors"
+                    class="touch-height px-2 py-1.5 rounded-lg text-sm font-medium text-teal-700 dark:text-teal-400 hover:bg-white/70 dark:hover:bg-slate-700/50 transition-colors"
                     x-text="`Show ${tasksIn('done').length - doneLimit} more`"
                 ></button>
                 </div>
