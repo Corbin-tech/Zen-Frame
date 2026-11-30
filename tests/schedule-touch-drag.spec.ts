@@ -83,7 +83,7 @@ test('a downward resize drag extends the block by the drag distance', async ({ p
   const box = await block.boundingBox();
   if (!box) throw new Error('block has no box');
 
-  const start = { x: box.x + box.width / 2, y: box.y + box.height - 7 };
+  const start = { x: box.x + box.width / 2, y: box.y + box.height + 4 };
   await touchDrag(page, start, { x: start.x, y: start.y + 14 });
 
   await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 675 });
