@@ -880,6 +880,7 @@ test("carryOverToTomorrow moves the due date without moving or double-booking sc
     saveTodos(): void;
     find(id: string): Todo | undefined;
     carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+    saveScheduledItem(entry: { id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }): void;
     scheduledItemsOn(dateKey?: string): Array<{ id: string }>;
   }>();
   const plumber = made({ id: "plumber", todo: "Book plumber", dueDate: "2026-12-01" });
@@ -897,4 +898,8 @@ test("carryOverToTomorrow moves the due date without moving or double-booking sc
   expect(store.scheduledItemsOn("2026-12-01").map(b => b.id)).toEqual(["b1"]);
   expect(store.scheduledItemsOn("2026-12-02").map(b => b.id)).toEqual(["b2"]);
   expect(store.saveTodos).toHaveBeenCalledTimes(1);
+
+  // Resizing the retained block on the same day must not undo the carried-over dueDate
+  store.saveScheduledItem({ id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 600 });
+  expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
 });
