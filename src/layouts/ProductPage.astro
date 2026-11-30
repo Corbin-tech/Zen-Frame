@@ -23,11 +23,11 @@ const links = [
 				<EnsoMark class="h-7 w-7 shrink-0" />
 				<span class="text-base font-medium tracking-tight">Zen Frame</span>
 			</a>
-			<div class="flex items-center gap-2 sm:order-3 sm:gap-3">
+			<div class="flex items-center gap-2 sm:gap-3">
 				<DarkModeToggle />
 				<a href="/" class="btn-primary touch-target text-sm">Open app <span aria-hidden="true">&rarr;</span></a>
 			</div>
-			<nav aria-label="About Zen Frame" class="order-last flex w-full items-center gap-7 sm:order-2 sm:w-auto">
+			<nav aria-label="About Zen Frame" class="flex w-full items-center gap-7">
 				{links.map((link) => (
 					<a href={`/${link.id}`} aria-current={page === link.id ? 'page' : undefined} class:list={[
 						'touch-target inline-flex items-center border-b-2 text-sm transition-colors',
