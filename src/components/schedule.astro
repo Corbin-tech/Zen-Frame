@@ -229,7 +229,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         <!-- Scheduled blocks -->
                         <template x-for="block in blocks" :key="block.id">
                             <div
-                                class="absolute z-10 rounded-lg pl-2.5 pr-2 py-1 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-none transition-shadow"
+                                class="absolute z-10 rounded-lg pl-2.5 pr-2 py-1 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-pan-y transition-shadow"
                                 x-bind:class="{ 'opacity-60': block.completed, 'z-30 shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
                                 x-bind:style="block.style"
                                 x-on:pointerdown.stop="startMove($event, block)"
@@ -251,7 +251,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                             x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
                                         />
                                     </label>
-                                    <div class="min-w-0 leading-tight overflow-hidden h-full">
+                                    <div class="flex-1 min-w-0 leading-tight overflow-hidden h-full touch-none">
                                         <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
                                             <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
                                             <Icon name="repeat" x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" />

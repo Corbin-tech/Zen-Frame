@@ -76,7 +76,8 @@ test('Schedule block activates on Space and uses touch-action: none for dragging
 
   const block = page.locator('[role="button"]', { hasText: 'Reserve moving van' });
   await expect(block).toBeVisible();
-  await expect(block).toHaveCSS('touch-action', 'none');
+  await expect(block).toHaveCSS('touch-action', 'pan-y');
+  await expect(block.locator('.touch-none').first()).toHaveCSS('touch-action', 'none');
 
   await block.focus();
   await page.keyboard.press('Space');
