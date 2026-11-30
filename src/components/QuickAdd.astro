@@ -195,8 +195,15 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                 if (!this.ignoredTokens.length) return parseQuickAdd(this.name, todayKey);
                 let masked = this.name;
                 const placeholders = [];
+                const isWord = (ch) => Boolean(ch) && /[\p{L}\p{N}_]/u.test(ch);
                 for (const raw of this.ignoredTokens) {
-                    const index = masked.indexOf(raw);
+                    let from = 0;
+                    let index = -1;
+                    while ((index = masked.indexOf(raw, from)) !== -1) {
+                        const end = index + raw.length;
+                        if (raw.startsWith('#') || (!isWord(masked[index - 1]) && !isWord(masked[end]))) break;
+                        from = index + 1;
+                    }
                     if (index === -1) continue;
                     const token = `\uE000${placeholders.length}\uE000`;
                     placeholders.push({ token, raw });
