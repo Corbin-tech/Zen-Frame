@@ -23,15 +23,16 @@ for (const [link, view] of [['Open Tasks', 'taskmanager'], ['Open Schedule', 'sc
 }
 
 for (const path of ['/principles', '/roadmap']) {
+  for (const font of ['lexend', 'mono']) {
   for (const width of [320, 768, 1440]) {
-    test(`${path} fits at ${width}px with large accessible text and dark mode`, async ({ page }) => {
+    test(`${path} fits at ${width}px with large ${font} text and dark mode`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.addInitScript(() => {
+      await page.addInitScript((font) => {
         localStorage.setItem('theme', 'dark');
-        localStorage.setItem('settings', JSON.stringify({ font: 'lexend', textSize: 'xl' }));
-      });
+        localStorage.setItem('settings', JSON.stringify({ font, textSize: 'xl' }));
+      }, font);
       await page.goto(path);
-      await expect(page.locator('html')).toHaveAttribute('data-font', 'lexend');
+      await expect(page.locator('html')).toHaveAttribute('data-font', font);
       await expect(page.locator('html')).toHaveAttribute('data-text-size', 'xl');
       await expect(page.locator('html')).toHaveClass(/dark/);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -44,5 +45,6 @@ for (const path of ['/principles', '/roadmap']) {
         }).map(el => el.textContent?.trim().slice(0, 60)));
       expect(overflowing).toEqual([]);
     });
+  }
   }
 }
