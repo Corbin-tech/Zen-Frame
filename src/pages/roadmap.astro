@@ -39,6 +39,7 @@ const plannedFeatures = [
 	title="Roadmap — Zen Frame"
 	workspace={false}
 	description="A look at what is ahead for Zen Frame: optional Plus task helpers, quieter controls, clear privacy choices, and simpler checklist progress. Planned, not available yet."
+	skipTarget="page-content"
 >
 	<div class="mx-auto max-w-6xl pt-4 sm:pt-8">
 		<header class="flex items-center justify-between gap-3 border-b border-gray-900/10 pb-4 dark:border-white/10">
@@ -52,7 +53,7 @@ const plannedFeatures = [
 			</div>
 		</header>
 
-		<article class="py-10 sm:py-16">
+		<article id="page-content" tabindex="-1" class="py-10 sm:py-16 focus:outline-none">
 			<section aria-labelledby="roadmap-heading" class="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-20">
 				<div>
 					<p class="eyebrow flex items-center gap-2.5">

@@ -78,7 +78,7 @@ const comparisonRows = [
 ];
 ---
 
-<Layout title="Calm design principles — Zen Frame" workspace={false} description={pageDescription}>
+<Layout title="Calm design principles — Zen Frame" workspace={false} description={pageDescription} skipTarget="page-content">
 	<div class="mx-auto max-w-3xl pt-4 sm:pt-8">
 		<header class="flex items-center justify-between gap-4 border-b border-gray-200/80 pb-4 dark:border-white/10">
 			<a
@@ -98,7 +98,7 @@ const comparisonRows = [
 			</div>
 		</header>
 
-		<article class="mx-auto max-w-2xl space-y-12 py-10 sm:py-14">
+		<article id="page-content" tabindex="-1" class="mx-auto max-w-2xl space-y-12 py-10 sm:py-14 focus:outline-none">
 			<!-- Hero -->
 			<section aria-labelledby="principles-heading" class="space-y-6">
 				<p class="eyebrow">Calm design principles</p>

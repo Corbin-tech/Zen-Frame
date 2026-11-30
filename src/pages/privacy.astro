@@ -1,0 +1,91 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EnsoMark from '../components/EnsoMark.astro';
+import DarkModeToggle from '../components/darkModeToggle.astro';
+
+const pageDescription =
+	'How Zen Frame handles your data: everything stays locally in your browser with no accounts, no analytics, and no third-party tracking.';
+---
+
+<Layout title="Privacy policy — Zen Frame" workspace={false} description={pageDescription} skipTarget="page-content">
+	<div class="mx-auto max-w-3xl pt-4 sm:pt-8">
+		<header class="flex items-center justify-between gap-4 border-b border-gray-200/80 pb-4 dark:border-white/10">
+			<a
+				href="/"
+				class="touch-target inline-flex items-center gap-2.5 rounded-lg text-gray-900 transition-opacity hover:opacity-80 dark:text-gray-50"
+			>
+				<EnsoMark class="h-6 w-6 shrink-0" />
+				<span class="text-base font-medium tracking-tight">Zen Frame</span>
+			</a>
+
+			<div class="flex items-center gap-2">
+				<DarkModeToggle />
+				<a href="/" class="btn-secondary touch-target">
+					<span>Open app</span>
+					<span aria-hidden="true">&rarr;</span>
+				</a>
+			</div>
+		</header>
+
+		<article id="page-content" tabindex="-1" class="mx-auto max-w-2xl space-y-10 py-10 sm:py-14 focus:outline-none">
+			<section aria-labelledby="privacy-heading" class="space-y-4">
+				<p class="eyebrow">Privacy policy</p>
+				<h1
+					id="privacy-heading"
+					class="editorial font-normal text-3xl leading-tight tracking-tight text-gray-900 sm:text-5xl dark:text-gray-50"
+				>
+					Your work stays on your device.
+				</h1>
+				<p class="text-base leading-relaxed text-gray-700 sm:text-lg dark:text-gray-300">
+					Zen Frame is a local-first web app. It does not require an account, does not run analytics, and does not
+					collect or sell your personal data.
+				</p>
+				<p class="text-sm text-gray-500 dark:text-gray-400">Last updated: November 2026</p>
+			</section>
+
+			<section class="panel space-y-6 p-6 sm:p-8">
+				<div class="space-y-2">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Where your data lives</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						Your tasks, clusters, schedule blocks, goals, focus timer logs, and display preferences are stored only in
+						your browser&rsquo;s <code class="text-sm">localStorage</code>. Nothing you write is sent to a Zen Frame
+						server.
+					</p>
+				</div>
+
+				<div class="space-y-2 border-t border-gray-200/80 pt-6 dark:border-white/10">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">What we do not use</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						Zen Frame sets no tracking cookies, loads no third-party analytics or ad scripts, and self-hosts all fonts
+						and assets.
+					</p>
+				</div>
+
+				<div class="space-y-2 border-t border-gray-200/80 pt-6 dark:border-white/10">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Hosting and network requests</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						The static site is served through Cloudflare Pages. As with any web host, Cloudflare may process standard
+						connection metadata (such as IP address and request headers) to deliver pages and protect against abuse.
+					</p>
+				</div>
+
+				<div class="space-y-2 border-t border-gray-200/80 pt-6 dark:border-white/10">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Feedback</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						The in-app Send feedback form prepares a message for your own email app or copies it to your clipboard. Zen
+						Frame does not transmit feedback automatically.
+					</p>
+				</div>
+
+				<div class="space-y-2 border-t border-gray-200/80 pt-6 dark:border-white/10">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Your control</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						You can export a full JSON backup or clear all saved data at any time from Settings, or by clearing site
+						data in your browser. If optional hosted features are ever added in the future, they will be opt-in and this
+						page will be updated first.
+					</p>
+				</div>
+			</section>
+		</article>
+	</div>
+</Layout>

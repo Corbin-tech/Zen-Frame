@@ -1,0 +1,89 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EnsoMark from '../components/EnsoMark.astro';
+import DarkModeToggle from '../components/darkModeToggle.astro';
+
+const pageDescription =
+	'Accessibility statement for Zen Frame: WCAG 2.2 AA contrast, readable fonts, reduced-motion support, keyboard navigation, and how to report barriers.';
+---
+
+<Layout
+	title="Accessibility statement — Zen Frame"
+	workspace={false}
+	description={pageDescription}
+	skipTarget="page-content"
+>
+	<div class="mx-auto max-w-3xl pt-4 sm:pt-8">
+		<header class="flex items-center justify-between gap-4 border-b border-gray-200/80 pb-4 dark:border-white/10">
+			<a
+				href="/"
+				class="touch-target inline-flex items-center gap-2.5 rounded-lg text-gray-900 transition-opacity hover:opacity-80 dark:text-gray-50"
+			>
+				<EnsoMark class="h-6 w-6 shrink-0" />
+				<span class="text-base font-medium tracking-tight">Zen Frame</span>
+			</a>
+
+			<div class="flex items-center gap-2">
+				<DarkModeToggle />
+				<a href="/" class="btn-secondary touch-target">
+					<span>Open app</span>
+					<span aria-hidden="true">&rarr;</span>
+				</a>
+			</div>
+		</header>
+
+		<article id="page-content" tabindex="-1" class="mx-auto max-w-2xl space-y-10 py-10 sm:py-14 focus:outline-none">
+			<section aria-labelledby="accessibility-heading" class="space-y-4">
+				<p class="eyebrow">Accessibility</p>
+				<h1
+					id="accessibility-heading"
+					class="editorial font-normal text-3xl leading-tight tracking-tight text-gray-900 sm:text-5xl dark:text-gray-50"
+				>
+					Readable and navigable by default.
+				</h1>
+				<p class="text-base leading-relaxed text-gray-700 sm:text-lg dark:text-gray-300">
+					Zen Frame is designed to be calm and usable across keyboard, mouse, touch, and assistive technology, targeting
+					WCAG 2.2 Level AA.
+				</p>
+				<p class="text-sm text-gray-500 dark:text-gray-400">Last updated: November 2026</p>
+			</section>
+
+			<section class="panel space-y-6 p-6 sm:p-8">
+				<div class="space-y-2">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">What is built in</h2>
+					<ul class="list-disc space-y-2 pl-5 text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						<li>Measured WCAG 2.2 AA contrast across light mode, dark mode, and all 9 accent color schemes, with text labels alongside color cues.</li>
+						<li>Self-hosted readable fonts including Inter, Newsreader, Outfit, Lexend, and Atkinson Hyperlegible, plus adjustable text sizes in Settings.</li>
+						<li>Automatic support for <code class="text-sm">prefers-reduced-motion</code>, pausing ambient animations and minimizing transitions.</li>
+						<li>Skip-to-content navigation, visible focus outlines, modal focus trapping, and 44px touch targets on mobile screens.</li>
+					</ul>
+				</div>
+
+				<div class="space-y-3 border-t border-gray-200/80 pt-6 dark:border-white/10" x-data>
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Report an accessibility barrier</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						If something in Zen Frame is hard to read, reach by keyboard, or understand with a screen reader, let us
+						know so we can fix it.
+					</p>
+					<div class="flex flex-wrap items-center gap-4 pt-1">
+						<button
+							type="button"
+							x-on:click="$dispatch('open-feedback')"
+							class="btn-secondary touch-target cursor-pointer"
+						>
+							Send feedback
+						</button>
+						<a
+							href="https://github.com/Corbin-tech/Zen-Frame/issues"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="touch-target inline-flex items-center text-sm font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-4 transition-colors hover:text-teal-800 dark:text-teal-300 dark:decoration-teal-300/40 dark:hover:text-teal-200"
+						>
+							Open an issue on GitHub <span aria-hidden="true" class="ml-1">&nearr;</span>
+						</a>
+					</div>
+				</div>
+			</section>
+		</article>
+	</div>
+</Layout>
