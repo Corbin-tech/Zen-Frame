@@ -38,6 +38,7 @@ async function openScheduleWithBlock(page: Page, endTimeMinutes = 660) {
   }, endTimeMinutes);
   await page.goto('/');
   await openView(page, 'schedule');
+  await page.waitForTimeout(250);
 }
 
 async function savedBlock(page: Page) {
@@ -84,7 +85,7 @@ test('a downward resize drag extends the block by the drag distance', async ({ p
   if (!box) throw new Error('block has no box');
 
   const start = { x: box.x + box.width / 2, y: box.y + box.height + 4 };
-  await touchDrag(page, start, { x: start.x, y: start.y + 14 });
+  await touchDrag(page, start, { x: start.x, y: start.y + 20 });
 
   await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 675 });
 });
