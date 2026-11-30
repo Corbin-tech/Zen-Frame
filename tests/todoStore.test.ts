@@ -903,3 +903,36 @@ test("carryOverToTomorrow moves the due date without moving or double-booking sc
   store.saveScheduledItem({ id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 600 });
   expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
 });
+
+test("autoPlan still plans a carried-over task onto tomorrow even while today's block remains", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 1, 18, 0, 0));
+  try {
+    const store = setupStore<{
+      items: Todo[];
+      scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+      planning: { availability: Array<{ id: string; weekdays: number[]; start: number; end: number }>; duration: number; gap: number };
+      carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+      autoPlan(fromDate: string, dayCount: number): { blocks: Array<{ taskId: string }> };
+      scheduledItemsOn(dateKey?: string): Array<{ taskId: string }>;
+    }>();
+    const plumber = made({ id: "plumber", todo: "Book plumber", dueDate: "2026-12-01", estimateMinutes: 45 });
+    store.items = [plumber];
+    store.scheduledItems = [
+      { id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 585 }
+    ];
+    store.planning = {
+      availability: [{ id: "w1", weekdays: [0, 1, 2, 3, 4, 5, 6], start: 540, end: 1020 }],
+      duration: 60,
+      gap: 0
+    };
+
+    store.carryOverToTomorrow(["plumber"], "2026-12-02");
+    const result = store.autoPlan("2026-12-02", 1);
+
+    expect(result.blocks).toHaveLength(1);
+    expect(store.scheduledItemsOn("2026-12-02").map(b => b.taskId)).toContain("plumber");
+  } finally {
+    vi.useRealTimers();
+  }
+});

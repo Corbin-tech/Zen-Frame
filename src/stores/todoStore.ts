@@ -875,7 +875,12 @@ function createTodosStore() {
       const start = fromDate < today ? today : fromDate;
       const days = Array.from({ length: dayCount }, (_, i) => addDays(start, i));
       const planned = new Set(this.scheduledItems
-        .filter(({ repeat, date }) => repeat ? !repeat.until || repeat.until >= today : date >= today)
+        .filter(({ repeat, date, taskId }) => {
+          if (repeat) return !repeat.until || repeat.until >= today;
+          const due = this.find(taskId)?.dueDate;
+          if (due && date < due) return false;
+          return date >= today;
+        })
         .map(item => item.taskId));
       const tasks = this.openTasks.filter(task => task.todo.trim() && !planned.has(task.id));
 
