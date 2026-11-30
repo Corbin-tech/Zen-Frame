@@ -15,9 +15,28 @@ const peak = `Math.max(1, ...${items}.map(item => item.value))`;
 const tooltipStyle = `hovered ? \`left: \${(hovered.index + 0.5) / ${items}.length * 100}%; transform: translate(\${-(hovered.index + 0.5) / ${items}.length * 100}%, -100%);\` : ''`;
 const showValue = `bar.value > 0 && index === ${items}.findIndex(item => item.value === ${peak})`;
 const barStyle = `\`height: \${bar.value ? Math.max(3, bar.value / ${peak} * 85) : 0}%;\``;
+const barTabIndex = `index === Math.min(activeIndex, Math.max(0, ${items}.length - 1)) ? 0 : -1`;
+const chartData = `{
+    hovered: null,
+    activeIndex: 0,
+    moveBar(event, list) {
+        const bars = Array.from(list.querySelectorAll('[role="listitem"]'));
+        if (!bars.length) return;
+        const current = Math.max(0, bars.indexOf(document.activeElement));
+        let next = current;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = Math.min(bars.length - 1, current + 1);
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = Math.max(0, current - 1);
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = bars.length - 1;
+        else return;
+        event.preventDefault();
+        this.activeIndex = next;
+        bars[next]?.focus();
+    }
+}`;
 ---
 
-<div class="relative" x-data="{ hovered: null }" x-on:mouseleave="hovered = null">
+<div class="relative" x-data={chartData} x-on:mouseleave="hovered = null">
     <!-- Tooltip -->
     <div
         x-show="hovered"
@@ -27,15 +46,15 @@ const barStyle = `\`height: \${bar.value ? Math.max(3, bar.value / ${peak} * 85)
         x-text="hovered?.tip"
     ></div>
 
-    <div class={`flex items-end gap-[2px] ${height} border-b border-gray-200 dark:border-slate-600`} role="list" aria-label={label}>
+    <div class={`flex items-end gap-[2px] ${height} border-b border-gray-200 dark:border-slate-600`} role="list" aria-label={label} x-on:keydown="moveBar($event, $el)">
         <template x-for={`(bar, index) in ${items}`} x-bind:key="bar.key">
             <div
                 class="flex-1 h-full flex flex-col items-center justify-end gap-1 rounded-t focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                 role="listitem"
-                tabindex="0"
+                x-bind:tabindex={barTabIndex}
                 x-bind:aria-label="bar.tip"
                 x-on:mouseenter="hovered = { ...bar, index }"
-                x-on:focus="hovered = { ...bar, index }"
+                x-on:focus="activeIndex = index; hovered = { ...bar, index }"
                 x-on:blur="hovered = null"
             >
                 <!-- Only the first tallest bar carries its number -->

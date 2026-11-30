@@ -797,7 +797,9 @@ function createTodosStore() {
       this.saveTodos();
     },
 
-    // Zen mode: move a task behind the other open tasks in its cluster or unclustered list
+    // Zen mode: move a task behind the other open tasks in its cluster or unclustered list.
+    // When it is the only open task in its group but other open tasks exist elsewhere,
+    // advance past this cluster (or move it behind the remaining open tasks) so "Not now" is never a no-op.
     skipTaskToEndOfCluster(taskId: string): void {
       const task = this.find(taskId);
       if (!task || task.isCluster || task.completed) return;
@@ -805,7 +807,22 @@ function createTodosStore() {
       const openSiblings = this.items.filter(item =>
         item.parentId === task.parentId && !item.isCluster && !item.completed && item.id !== taskId
       );
-      if (openSiblings.length === 0) return;
+      if (openSiblings.length === 0) {
+        const otherOpen = this.openTasks.filter(item => item.id !== taskId);
+        if (otherOpen.length === 0) return;
+        if (task.parentId) {
+          if (task.startedAt) task.zenDeferredStart = task.startedAt;
+          this.skipCluster(task.parentId);
+          return;
+        }
+        const items = this.items.filter(item => item.id !== taskId);
+        const lastIndex = items.findIndex(item => item.id === otherOpen[otherOpen.length - 1].id);
+        items.splice(lastIndex + 1, 0, task);
+        if (task.startedAt) task.zenDeferredStart = task.startedAt;
+        this.items = items;
+        this.saveTodos();
+        return;
+      }
 
       const items = this.items.filter(item => item.id !== taskId);
       const lastIndex = items.findIndex(item => item.id === openSiblings[openSiblings.length - 1].id);

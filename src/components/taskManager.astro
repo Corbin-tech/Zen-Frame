@@ -692,11 +692,51 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
 
         // Clear then set on the next tick, so an identical result (say "position 2 of 2"
         // twice in a row) is announced again.
-        announceMoveFor(taskId) {
-            const message = this.moveAnnouncementFor(taskId);
+        announceStatus(message) {
             if (!message) return;
             this.moveAnnouncement = '';
             this.$nextTick(() => { this.moveAnnouncement = message; });
+        },
+
+        announceMoveFor(taskId) {
+            this.announceStatus(this.moveAnnouncementFor(taskId));
+        },
+
+        neighborRow(el) {
+            const row = el instanceof Element ? el.closest('.task-item[data-task-id]') : null;
+            if (!row) return null;
+            const root = row.closest('[x-data="taskManager"]');
+            const rows = Array.from((root ?? document).querySelectorAll('.task-item[data-task-id]'))
+                .filter(node => this.isVisible(node));
+            const index = rows.indexOf(row);
+            if (index === -1) return null;
+            return rows[index + 1] ?? rows[index - 1] ?? null;
+        },
+
+        // Complete/reopen a task without dropping focus to body when the row moves between sections
+        toggleRowDone(task, el) {
+            const neighbor = this.neighborRow(el);
+            const wasDone = task.completed;
+            const title = task.todo || 'task';
+            this.$store.todos.toggleTodo(task.id);
+            this.announceStatus(`Marked ${title} ${wasDone ? 'not done' : 'done'}.`);
+            this.$nextTick(() => {
+                if (el instanceof HTMLElement && el.isConnected && this.isVisible(el)) return;
+                if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return;
+                const movedRow = document.getElementById(`item-${task.id}`);
+                if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
+                else if (movedRow && this.isVisible(movedRow)) movedRow.focus();
+            });
+        },
+
+        // Delete a task and keep keyboard focus on an adjacent row instead of dropping to body
+        deleteRowTask(task, el) {
+            const neighbor = this.neighborRow(el);
+            this.$store.todos.deleteTodo(task.id);
+            this.$nextTick(() => {
+                if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return;
+                if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
+            });
         }
     });
 

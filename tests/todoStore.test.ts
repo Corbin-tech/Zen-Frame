@@ -140,6 +140,32 @@ test.each([false, true])("skipping an unclustered task advances Zen and moves it
   expect(store.nextTask).toBeNull();
 });
 
+test("skipTaskToEndOfCluster advances past a single-task cluster when another open task exists", () => {
+  const store = setupStore<{
+    items: Todo[];
+    skippedClusters: string[];
+    nextTask: Todo | null;
+    saveTodos(): void;
+    skipTaskToEndOfCluster(id: string): void;
+  }>();
+  const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" };
+  const cluster: Todo = { ...defaults, id: "cluster-a", todo: "Kitchen", isCluster: true };
+  const loneClustered: Todo = { ...defaults, id: "task-a", todo: "Pack dishes", parentId: cluster.id };
+  const loose: Todo = { ...defaults, id: "task-b", todo: "Reserve moving van" };
+  store.items = [cluster, loneClustered, loose];
+
+  expect(store.nextTask?.id).toBe(loneClustered.id);
+  store.skipTaskToEndOfCluster(loneClustered.id);
+  expect(store.nextTask?.id).toBe(loose.id);
+
+  // Skipping the sole unclustered open task moves it behind the remaining open task
+  store.skippedClusters = [];
+  store.items = [loose, cluster, loneClustered];
+  expect(store.nextTask?.id).toBe(loose.id);
+  store.skipTaskToEndOfCluster(loose.id);
+  expect(store.nextTask?.id).toBe(loneClustered.id);
+});
+
 function sharedTabs() {
   const data = new Map<string, string>();
   const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: vi.fn((key: string, value: string) => { data.set(key, value); }) };

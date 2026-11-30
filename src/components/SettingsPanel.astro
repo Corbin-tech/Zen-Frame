@@ -750,8 +750,20 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
             close(restoreFocus = true) {
                 this.open = false;
                 setScrollLock('settings', false);
-                if (restoreFocus && this.returnFocus?.isConnected) this.returnFocus.focus();
+                const target = this.returnFocus;
                 this.returnFocus = null;
+                if (!restoreFocus) return;
+                this.$nextTick(() => {
+                    const isVisible = (el: HTMLElement | null) => Boolean(
+                        el && el !== document.body && el !== document.documentElement && el.isConnected && el.getClientRects().length > 0
+                    );
+                    if (isVisible(target)) {
+                        target!.focus();
+                        return;
+                    }
+                    const fallback = Array.from(document.querySelectorAll<HTMLElement>('[data-settings-trigger]')).find(isVisible);
+                    fallback?.focus();
+                });
             },
 
             // aria-modal alone does not stop Tab from reaching the page behind, so wrap it inside the panel

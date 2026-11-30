@@ -127,6 +127,9 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
         </form>
     </div>
 
+    <!-- Screen-reader confirmation when the new item is revealed directly on screen -->
+    <p class="sr-only" role="status" aria-live="polite" x-text="announce"></p>
+
     <!-- Confirmation -->
     <div
         x-show="toast"
@@ -156,6 +159,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             startNow: false,
             color: '',
             toast: '',
+            announce: '',
             lastId: null,
             toastTimer: null,
 
@@ -211,12 +215,21 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                         ...(this.startNow ? { startedAt: new Date().toISOString() } : {})
                     });
                 }
+                const opener = this.opener;
                 this.close(false); // the new row is revealed instead
                 this.lastId = id;
+                const title = todos.find(id)?.todo ?? name;
                 const where = this.mode === 'task' && this.parentId ? ` to ${todos.clusterName(this.parentId)}` : '';
+                const message = `Added “${title}”${where}`;
                 // The new row renders on the next tick
                 this.$nextTick(() => {
-                    if (!this.reveal(id)) this.notify(`Added “${todos.find(id).todo}”${where}`);
+                    if (this.reveal(id)) {
+                        this.announce = '';
+                        this.$nextTick(() => { this.announce = message; });
+                    } else {
+                        this.notify(message);
+                        if (opener?.isConnected && opener.focus) opener.focus();
+                    }
                 });
             },
 
@@ -234,8 +247,9 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                     element.classList.remove('just-added');
                     void element.offsetWidth;
                     element.classList.add('just-added');
-                    // A new cluster is ready to rename straight away
+                    // A new cluster is ready to rename straight away; a new task receives focus on its row
                     if (this.$store.todos.find(id)?.isCluster) element.querySelector('input[name="cluster-name"]')?.select();
+                    else if (element.focus) element.focus({ preventScroll: true });
                 };
                 const element = find();
                 if (element?.offsetParent) {

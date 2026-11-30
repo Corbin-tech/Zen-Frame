@@ -51,7 +51,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                         type="checkbox"
                         class="w-5 h-5 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 dark:text-teal-400 focus:ring-teal-500 dark:focus:ring-teal-400 dark:bg-slate-700"
                         x-bind:checked="task.completed"
-                        x-on:change="$store.todos.toggleTodo(task.id)"
+                        x-on:change="toggleRowDone(task, $el)"
                     />
                 </label>
                 <input name="task-name" x-ref="title" aria-label="Task name"
@@ -59,8 +59,8 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                     x-model="titleDraft"
                     x-init="titleDraft = task.todo; $watch('task.todo', value => { if (document.activeElement !== $el) titleDraft = value })"
                     x-bind:readonly="task.completed"
-                    x-on:keydown.enter="$event.target.blur()"
-                    x-on:keydown.escape="titleDraft = task.todo; $el.blur()"
+                    x-on:keydown.enter.stop="$el.closest('[data-task-id]')?.focus()"
+                    x-on:keydown.escape.stop="titleDraft = task.todo; $el.closest('[data-task-id]')?.focus()"
                     x-on:blur="if (titleDraft !== task.todo) $store.todos.updateTask(task.id, { todo: titleDraft }); titleDraft = task.todo"
                     class="inline-edit flex-1 min-w-0 bg-transparent border-none focus:ring-0 focus:outline-none"
                     x-bind:class="{
@@ -142,7 +142,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
             <div class="row-inline shrink-0 ml-auto flex items-center gap-2 transition-opacity sm:opacity-0 sm:group-hover/task:opacity-100 sm:focus-within:opacity-100">
                 <!-- Delete button -->
                 <button
-                    x-on:click="$store.todos.deleteTodo(task.id)"
+                    x-on:click="deleteRowTask(task, $el)"
                     class="inline-flex items-center justify-center touch-target p-1 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 transition-colors"
                     aria-label="Delete task"
                 >
