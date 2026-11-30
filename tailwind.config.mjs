@@ -7,9 +7,6 @@ export default {
 	darkMode: 'class',
 	theme: {
 		extend: {
-			transitionProperty: {
-				none: 'none',
-			},
 			// A slow fade for live dots (a running timer, the current block), used as motion-safe:animate-breathe
 			keyframes: {
 				breathe: {
