@@ -117,7 +117,11 @@ export function exportBackupWithReport(): { json: string; skipped: BackupKey[] }
       data[key] = raw;
     } else {
       try {
-        data[key] = JSON.parse(raw);
+        const value = JSON.parse(raw);
+        // Null schedule entries are ignored when the app loads but rejected on import.
+        data[key] = key === "scheduledItems" && Array.isArray(value)
+          ? value.filter(item => item !== null)
+          : value;
       } catch {
         skipped.push(key);
       }
@@ -161,6 +165,9 @@ export function importBackup(raw: string): { ok: boolean; error?: string; count?
     if (!(key in parsed.data)) continue;
     const value = parsed.data[key];
     if (ARRAY_KEYS.has(key) && !Array.isArray(value)) {
+      return { ok: false, error: `Invalid "${key}" data in backup.` };
+    }
+    if (key === "scheduledItems" && Array.isArray(value) && value.includes(null)) {
       return { ok: false, error: `Invalid "${key}" data in backup.` };
     }
     if (OBJECT_KEYS.has(key) && !isPlainObject(value)) {

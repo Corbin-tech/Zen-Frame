@@ -712,7 +712,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 <script>
     import { exportBackupWithReport, importBackup } from '../lib/storage';
     import { toDateKey } from '../lib/dates';
-    import { focusableElements, trapFocus } from '../lib/focusTrap';
+    import { focusableElements, trapFocus, whenVisible } from '../lib/focusTrap';
     import { setScrollLock } from '../lib/scrollLock';
 
     document.addEventListener('alpine:init', () => {
@@ -733,7 +733,8 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     ? this.$el.querySelector<HTMLElement>(`[data-settings-section='${section}']`)
                     : null;
                 target?.dispatchEvent(new CustomEvent('reveal', { bubbles: true }));
-                this.$nextTick(() => {
+                whenVisible(this.$refs.panel as HTMLElement, () => {
+                    if (!this.open) return;
                     if (!target) {
                         (this.$refs.close as HTMLElement).focus();
                         return;
