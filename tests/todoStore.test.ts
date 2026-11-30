@@ -872,3 +872,29 @@ test("shifting and positioning open tasks skips completed siblings in the same l
   store.items.push(beta, betaDone);
   expect(store.milestoneOf(betaDone)).toBe("cluster");
 });
+
+test("carryOverToTomorrow moves the due date without moving or double-booking scheduled blocks", () => {
+  const store = setupStore<{
+    items: Todo[];
+    scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+    saveTodos(): void;
+    find(id: string): Todo | undefined;
+    carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+    scheduledItemsOn(dateKey?: string): Array<{ id: string }>;
+  }>();
+  const plumber = made({ id: "plumber", todo: "Book plumber", dueDate: "2026-12-01" });
+  const audit = made({ id: "audit", todo: "Audit contract scope", dueDate: "2026-12-02" });
+  store.items = [plumber, audit];
+  store.scheduledItems = [
+    { id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 585 },
+    { id: "b2", taskId: "audit", date: "2026-12-02", startTimeMinutes: 540, endTimeMinutes: 600 }
+  ];
+
+  const moved = store.carryOverToTomorrow(["plumber"], "2026-12-02");
+
+  expect(moved).toBe(1);
+  expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+  expect(store.scheduledItemsOn("2026-12-01").map(b => b.id)).toEqual(["b1"]);
+  expect(store.scheduledItemsOn("2026-12-02").map(b => b.id)).toEqual(["b2"]);
+  expect(store.saveTodos).toHaveBeenCalledTimes(1);
+});

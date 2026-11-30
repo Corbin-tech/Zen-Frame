@@ -400,6 +400,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                     }
                     saveString('activeTab', valid);
                     this.lastView[areaOf(valid).id] = valid;
+                    window.dispatchEvent(new CustomEvent('tab-changed', { detail: { tab: valid } }));
                 });
             }
         }));

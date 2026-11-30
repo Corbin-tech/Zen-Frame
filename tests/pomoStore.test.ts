@@ -497,3 +497,44 @@ test("a malformed running timer in sessionStorage is ignored", () => {
   expect(store.isRunning).toBe(false);
   expect(store.preset).toBe("pomodoro");
 });
+
+test("pausing immediately before the first tick keeps paused status and skips breathing on resume", () => {
+  vi.useFakeTimers();
+  const data = new Map<string, string>();
+  const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) };
+  vi.stubGlobal("localStorage", storage);
+  vi.stubGlobal("sessionStorage", storage);
+  vi.stubGlobal("window", {
+    addEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+    matchMedia: () => ({ matches: false }),
+    Alpine: { store: (name: string) => (name === "settings" ? { pomoBreathingStart: true } : {}) }
+  });
+  vi.stubGlobal("CustomEvent", class {});
+  vi.stubGlobal("document", { addEventListener: vi.fn(), hidden: false });
+
+  const store = initPomoStore();
+  store.startTimer();
+  expect(store.isBreathing).toBe(true);
+
+  store.finishBreathing();
+  expect(store.isRunning).toBe(true);
+  expect(store.timeLeft).toBe(store.totalTime);
+
+  // Pause before a 1-second tick has elapsed
+  store.pauseTimer();
+  expect(store.isRunning).toBe(false);
+  expect(store.timeLeft).toBe(store.totalTime);
+  expect(store.started).toBe(true);
+  expect(store.status).toBe("paused");
+
+  // Resuming must not re-open Breathing Start
+  store.startTimer();
+  expect(store.isBreathing).toBe(false);
+  expect(store.isRunning).toBe(true);
+
+  // Resetting returns to idle so a fresh session can use Breathing Start again
+  store.resetTimer();
+  expect(store.started).toBe(false);
+  expect(store.status).toBe("idle");
+});

@@ -440,17 +440,21 @@ function createTodosStore() {
       return { ok: true, starred: true };
     },
 
-    // Gently move unfinished tasks due today or earlier to tomorrow
+    // Gently move unfinished tasks due today or earlier to tomorrow without
+    // silently relocating their scheduled blocks into occupied tomorrow slots
     carryOverToTomorrow(taskIds: string[], tomorrowKey: string = addDays(toDateKey(), 1)): number {
       let moved = 0;
+      const now = new Date().toISOString();
       for (const id of taskIds) {
         const task = this.find(id);
         if (!task || task.isCluster || task.completed) continue;
         if (task.dueDate !== tomorrowKey) {
-          this.setDueDate(id, tomorrowKey);
+          task.dueDate = tomorrowKey;
+          task.updatedAt = now;
           moved++;
         }
       }
+      if (moved > 0) this.saveTodos();
       return moved;
     },
 
