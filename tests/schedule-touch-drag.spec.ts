@@ -93,6 +93,24 @@ test('a downward resize drag extends the block by the drag distance', async ({ p
   await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 675 });
 });
 
+test('a swipe starting in the checkbox hit area still scrolls the timeline', async ({ page }) => {
+  await openScheduleWithBlock(page);
+  const block = page.getByRole('button', { name: /^Review project brief, / });
+  const checkbox = block.getByRole('checkbox');
+  await expect(checkbox).toBeVisible();
+  const scroller = page.locator('[x-ref="scroller"]').last();
+  const initialScrollTop = await scroller.evaluate(element => element.scrollTop);
+  const blockBox = await block.boundingBox();
+  const checkboxBox = await checkbox.boundingBox();
+  if (!blockBox || !checkboxBox) throw new Error('block or checkbox has no box');
+
+  const start = { x: checkboxBox.x + checkboxBox.width / 2, y: blockBox.y - 8 };
+  await touchDrag(page, start, { x: start.x, y: start.y + 56 });
+
+  await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBeLessThan(initialScrollTop);
+  await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 660 });
+});
+
 test('the resize edge leaves a short block checkbox tappable', async ({ page }) => {
   await openScheduleWithBlock(page, 630);
   const block = page.getByRole('button', { name: /^Review project brief, / });
