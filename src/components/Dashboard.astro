@@ -5,9 +5,6 @@ import DashboardWidget from './DashboardWidget.astro';
 const COLUMN_WIDGETS = ['plan', 'focus3', 'clusters', 'completed', 'upnext', 'deadlines', 'recent', 'focus', 'goals', 'wins', 'notes', 'quote', 'month'];
 const toolButton = 'p-1 rounded-full text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition-colors';
 const panel = 'panel';
-const panelTitle = 'text-base font-semibold text-gray-900 dark:text-white';
-const linkButton = 'text-sm font-medium text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors';
-const checkbox = 'w-4 h-4 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer';
 ---
 
 <div x-data="dashboard" class="space-y-6">
@@ -72,7 +69,7 @@ const checkbox = 'w-4 h-4 shrink-0 rounded-full border-gray-300 dark:border-slat
         <div x-show="editing" class="absolute inset-0 z-10 rounded-2xl bg-white/30 dark:bg-slate-900/30 outline-2 outline-dashed outline-offset-4 outline-teal-500/60"></div>
         <div x-show="editing" class="absolute -top-3 right-3 z-20 flex items-center gap-0.5 pl-3 pr-1 py-0.5 rounded-full bg-white dark:bg-slate-800 shadow-md ring-1 ring-black/10 dark:ring-white/10">
             <span class="mr-1 text-xs font-semibold text-gray-700 dark:text-gray-200">Key numbers</span>
-            <button type="button" class={`${toolButton} hover:!text-red-600`} x-on:click="hideWidget('stats')" aria-label="Hide Key numbers" title="Hide">
+            <button type="button" class={toolButton} x-on:click="hideWidget('stats')" aria-label="Hide Key numbers" title="Hide">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
         </div>
@@ -97,7 +94,7 @@ const checkbox = 'w-4 h-4 shrink-0 rounded-full border-gray-300 dark:border-slat
                     <button type="button" class={`${toolButton} hidden lg:block`} x-on:click="switchColumn(id)" x-bind:aria-label="`Move ${widgetLabel(id)} to the side column`" x-bind:title="'Move to the side column'">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
                     </button>
-                    <button type="button" class={`${toolButton} hover:!text-red-600`} x-on:click="hideWidget(id)" x-bind:aria-label="`Hide ${widgetLabel(id)}`" title="Hide">
+                    <button type="button" class={toolButton} x-on:click="hideWidget(id)" x-bind:aria-label="`Hide ${widgetLabel(id)}`" title="Hide">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
@@ -122,7 +119,7 @@ const checkbox = 'w-4 h-4 shrink-0 rounded-full border-gray-300 dark:border-slat
                     <button type="button" class={`${toolButton} hidden lg:block`} x-on:click="switchColumn(id)" x-bind:aria-label="`Move ${widgetLabel(id)} to the main column`" x-bind:title="'Move to the main column'">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
                     </button>
-                    <button type="button" class={`${toolButton} hover:!text-red-600`} x-on:click="hideWidget(id)" x-bind:aria-label="`Hide ${widgetLabel(id)}`" title="Hide">
+                    <button type="button" class={toolButton} x-on:click="hideWidget(id)" x-bind:aria-label="`Hide ${widgetLabel(id)}`" title="Hide">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>

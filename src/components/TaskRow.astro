@@ -7,7 +7,7 @@ import EstimatePicker from './EstimatePicker.astro';
 // chips, and one "..." button that opens the full action sheet (spec item 13).
 
 // The "..." sheet's entries: quiet, like the cluster swatch popovers
-const menuItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500';
+const menuItem = 'touch-height w-full flex items-center gap-2.5 px-3 py-2 text-left rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500';
 const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-400 dark:hover:!bg-red-900/20';
 ---
 
@@ -35,7 +35,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
     <!-- The row itself. Chips that hold data stay; add-controls fold into the "..." sheet on touch -->
     <div class="flex flex-wrap sm:flex-nowrap items-center gap-x-2 w-full min-w-0 pr-2 pb-3 sm:pb-0">
         <div class="flex-1 basis-full sm:basis-0 min-w-0 py-3 pl-4">
-            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div class="flex items-center gap-3 min-w-0">
                 <div 
                     data-drag-handle
                     class="row-drag p-1 cursor-grab text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 flex items-center"
@@ -46,12 +46,14 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" />
                     </svg>
                 </div>
-                <input name="task-done" x-bind:aria-label="`Mark ${task.todo || 'task'} ${task.completed ? 'not done' : 'done'}`"
-                    type="checkbox"
-                    class="w-5 h-5 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 dark:text-teal-400 focus:ring-teal-500 dark:focus:ring-teal-400 dark:bg-slate-700"
-                    x-bind:checked="task.completed"
-                    x-on:change="$store.todos.toggleTodo(task.id)"
-                />
+                <label class="hit-area inline-flex shrink-0">
+                    <input name="task-done" x-bind:aria-label="`Mark ${task.todo || 'task'} ${task.completed ? 'not done' : 'done'}`"
+                        type="checkbox"
+                        class="w-5 h-5 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 dark:text-teal-400 focus:ring-teal-500 dark:focus:ring-teal-400 dark:bg-slate-700"
+                        x-bind:checked="task.completed"
+                        x-on:change="$store.todos.toggleTodo(task.id)"
+                    />
+                </label>
                 <input name="task-name" x-ref="title" aria-label="Task name"
                     type="text"
                     x-model="titleDraft"
@@ -60,7 +62,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                     x-on:keydown.enter="$event.target.blur()"
                     x-on:keydown.escape="titleDraft = task.todo; $el.blur()"
                     x-on:blur="if (titleDraft !== task.todo) $store.todos.updateTask(task.id, { todo: titleDraft }); titleDraft = task.todo"
-                    class="flex-1 min-w-0 bg-transparent border-none focus:ring-0 focus:outline-none"
+                    class="inline-edit flex-1 min-w-0 bg-transparent border-none focus:ring-0 focus:outline-none"
                     x-bind:class="{
                         'line-through text-gray-500 dark:text-gray-400': task.completed,
                         'text-gray-700 dark:text-gray-300': !task.completed
@@ -69,7 +71,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
             </div>
         </div>
 
-        <div class="relative flex flex-1 min-w-0 flex-wrap items-center gap-2 pl-14 sm:contents">
+        <div class="relative flex flex-1 min-w-0 flex-wrap items-center gap-2 pl-[60px] sm:contents">
             <!-- Estimate: the same picker chip, always present. On touch an unset
                  one folds into the sheet while the popover stays usable. -->
             <div class="row-estimate contents sm:block relative shrink-0" x-bind:class="task.estimateMinutes ? '' : 'row-estimate-add'">
