@@ -164,6 +164,11 @@ const timeSelect = 'rounded-lg border-gray-200 dark:border-slate-600 bg-white da
                 this.editing = !this.windows.length;
                 // Collapsed once hours are set, so the sidebar leads with the calendar and tasks
                 this.open = this.editing;
+                this.$watch('selectedDate', () => {
+                    if (!this.lastPlan?.blocks.length || this.result.startsWith('Nothing to plan:')) {
+                        this.result = '';
+                    }
+                });
             },
 
             get windows() {
