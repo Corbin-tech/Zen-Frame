@@ -260,6 +260,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                         <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
                                     </div>
                                 </div>
+                                <!-- The accent stays draggable even where the checkbox hit area overlaps short blocks -->
+                                <div class="absolute inset-y-0 touch-none" style="left: calc(-1 * var(--block-accent-width)); width: var(--block-accent-width)" x-on:pointerdown.stop="startMove($event, block)"></div>
                                 <!-- Bottom edge resizes the block -->
                                 <div class="absolute inset-x-0 -bottom-2 h-4 cursor-ns-resize touch-none" x-on:pointerdown.stop="startResize($event, block)"></div>
                             </div>
