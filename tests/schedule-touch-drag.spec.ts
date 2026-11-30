@@ -93,6 +93,18 @@ test('a downward resize drag extends the block by the drag distance', async ({ p
   await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 675 });
 });
 
+test('clicking the colored edge of a block opens its editor', async ({ page }) => {
+  await openScheduleWithBlock(page);
+  const block = page.getByRole('button', { name: /^Review project brief, / });
+  await expect(block).toBeVisible();
+  const box = await block.boundingBox();
+  if (!box) throw new Error('block has no box');
+
+  await page.mouse.click(box.x + 1, box.y + box.height - 8);
+
+  await expect(page.getByRole('dialog', { name: 'Edit block' })).toBeVisible();
+});
+
 test('a swipe starting in the checkbox hit area still scrolls the timeline', async ({ page }) => {
   await openScheduleWithBlock(page);
   const block = page.getByRole('button', { name: /^Review project brief, / });
