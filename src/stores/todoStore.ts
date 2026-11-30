@@ -847,7 +847,7 @@ function createTodosStore() {
           && !(movesTask && item.taskId === entry.taskId && !item.repeat)),
         entry
       ];
-      const dateChanged = !previous || previous.date !== entry.date;
+      const dateChanged = !previous || Boolean(previous.repeat) || previous.date !== entry.date;
       if (movesTask && dateChanged && task!.dueDate !== entry.date) {
         task!.dueDate = entry.date;
         task!.updatedAt = new Date().toISOString();

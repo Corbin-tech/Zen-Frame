@@ -902,6 +902,20 @@ test("carryOverToTomorrow moves the due date without moving or double-booking sc
   // Resizing the retained block on the same day must not undo the carried-over dueDate
   store.saveScheduledItem({ id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 600 });
   expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+
+  // Converting a repeating routine to a one-off block on its start date still syncs dueDate
+  const routine = made({ id: "routine", todo: "Weekly review" });
+  store.items.push(routine);
+  (store.scheduledItems as any[]).push({
+    id: "r1",
+    taskId: "routine",
+    date: "2026-12-01",
+    startTimeMinutes: 600,
+    endTimeMinutes: 630,
+    repeat: { days: [2], doneDates: [] }
+  });
+  store.saveScheduledItem({ id: "r1", taskId: "routine", date: "2026-12-01", startTimeMinutes: 600, endTimeMinutes: 630 });
+  expect(store.find("routine")?.dueDate).toBe("2026-12-01");
 });
 
 test("autoPlan still plans a carried-over task onto tomorrow even while today's block remains", () => {
