@@ -1,0 +1,33 @@
+---
+// One icon from the Zen Frame set (src/lib/icons.ts), in the text color. Size it with a class.
+// Hidden from assistive technology unless it has an aria-label.
+import { ICONS, type IconName, type IconShape } from '../lib/icons';
+
+interface Props {
+	name: IconName;
+	class?: string;
+	[attribute: string]: unknown;
+}
+
+const { name, class: className, ...rest } = Astro.props;
+const icon: IconShape = ICONS[name];
+const labelled = 'aria-label' in rest;
+---
+
+<svg
+	class={className}
+	viewBox="0 0 16 16"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="1.5"
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	role={labelled ? 'img' : undefined}
+	aria-hidden={labelled ? undefined : 'true'}
+	{...rest}
+>
+	{icon.body?.map((d) => <path d={d} />)}
+	{icon.line?.map((d) => <path d={d} fill="none" />)}
+	{icon.solid?.map((d) => <path d={d} fill="currentColor" />)}
+	{icon.dots?.map(([cx, cy, r]) => <circle cx={cx} cy={cy} r={r} fill="currentColor" stroke="none" />)}
+</svg>

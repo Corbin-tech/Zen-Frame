@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // The monthly recap: a full-screen story of one month, opened with the "open-recap" window event
 // ({ month: "YYYY-MM" }). Slides advance on their own; tap the right side or press → for the next,
 // the left side or ← for the previous, and hold to pause. Esc closes it.
@@ -48,11 +49,11 @@ const name = data.recapName;
                 <p class="text-xs font-semibold tracking-wide text-white/80" x-text="`Zen Frame · ${monthName}`"></p>
                 <div class="flex items-center gap-1">
                     <button type="button" x-on:click.stop="paused = !paused" x-on:pointerdown.stop class="p-2 rounded-full hover:bg-white/15" x-bind:aria-label="paused ? 'Play' : 'Pause'">
-                        <svg x-show="!paused" class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
-                        <svg x-show="paused" class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M8 5.14v13.72a1 1 0 001.5.86l11-6.86a1 1 0 000-1.72l-11-6.86A1 1 0 008 5.14z" /></svg>
+                        <Icon name="pause" x-show="!paused" class="w-4 h-4" />
+                        <Icon name="play" x-show="paused" class="w-4 h-4" />
                     </button>
                     <button type="button" x-ref="close" x-on:click.stop="close()" x-on:pointerdown.stop class="p-2 rounded-full hover:bg-white/15" aria-label={`Close ${name}`}>
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        <Icon name="close" class="w-5 h-5" />
                     </button>
                 </div>
             </div>

@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import EnsoMark from './EnsoMark.astro';
 import EstimatePicker from './EstimatePicker.astro';
 
@@ -42,9 +43,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                     title="Drag to reorder and move between clusters"
                     aria-hidden="true"
                 >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" />
-                    </svg>
+                    <Icon name="grip" class="w-4 h-4" />
                 </div>
                 <label class="hit-area inline-flex shrink-0">
                     <input name="task-done" x-bind:aria-label="`Mark ${task.todo || 'task'} ${task.completed ? 'not done' : 'done'}`"
@@ -104,9 +103,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                     x-bind:title="task.dueDate ? 'Due ' + $dates.formatDate(task.dueDate, { weekday: 'long', month: 'long', day: 'numeric' }) : 'Set a due date'"
                     x-bind:aria-label="task.dueDate ? $dates.dueText(task.dueDate) + '. Change due date' : 'Set a due date'"
                 >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
+                    <Icon name="calendar" class="w-3.5 h-3.5" />
                     <span x-show="task.dueDate" x-text="task.dueDate ? $dates.dueLabel(task.dueDate) : ''"></span>
                 </button>
                 <input name="task-due-date"
@@ -133,9 +130,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                 x-bind:title="$store.todos.isFocusFor(task) ? 'Starred for today (Big 3)' : 'Star for today (Big 3)'"
                 x-bind:aria-label="$store.todos.isFocusFor(task) ? `Remove ${task.todo || 'task'} from today's Big 3` : `Star ${task.todo || 'task'} for today's Big 3`"
             >
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" x-bind:class="$store.todos.isFocusFor(task) && 'fill-current'" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                </svg>
+                <Icon name="star" class="w-4 h-4" x-bind:class="$store.todos.isFocusFor(task) && 'fill-current'" />
             </button>
 
             <!-- Task actions: inline on desktop, behind the "..." sheet on touch -->
@@ -146,9 +141,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                     class="inline-flex items-center justify-center touch-target p-1 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 transition-colors"
                     aria-label="Delete task"
                 >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                    </svg>
+                    <Icon name="trash" class="w-4 h-4" />
                 </button>
             </div>
 
@@ -162,9 +155,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                     x-bind:aria-label="`More actions for ${task.todo || 'task'}`"
                     class="inline-flex items-center justify-center touch-target p-1.5 rounded-md text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-700 transition-colors"
                 >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 12h.01M12 12h.01M19 12h.01" />
-                    </svg>
+                    <Icon name="more-horizontal" class="w-4 h-4" />
                 </button>
             </div>
         </div>
@@ -185,19 +176,19 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
         class="absolute right-1 top-full mt-1 z-40 w-52 py-1.5 rounded-xl bg-white dark:bg-slate-800 shadow-lg ring-1 ring-black/10 dark:ring-white/10 text-sm text-gray-700 dark:text-gray-200"
     >
         <button type="button" role="menuitem" x-ref="menuEdit" x-on:click="editName()" class={menuItem}>
-            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+            <Icon name="pencil" class="w-4 h-4 shrink-0 text-gray-400" />
             <span>Edit name</span>
         </button>
         <button type="button" role="menuitem" x-show="!task.completed" x-on:click="$store.todos.toggleFocusTask(task.id); closeMenu()" class={menuItem}>
-            <svg class="w-4 h-4 shrink-0" x-bind:class="$store.todos.isFocusFor(task) ? 'text-warmth-deep dark:text-warmth fill-current' : 'text-gray-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+            <Icon name="star" class="w-4 h-4 shrink-0" x-bind:class="$store.todos.isFocusFor(task) ? 'text-warmth-deep dark:text-warmth fill-current' : 'text-gray-400'" />
             <span x-text="$store.todos.isFocusFor(task) ? 'Remove from today’s focus' : 'Star for today’s focus'"></span>
         </button>
         <button type="button" role="menuitem" x-on:click="pickDueDate()" class={menuItem}>
-            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            <Icon name="calendar" class="w-4 h-4 shrink-0 text-gray-400" />
             <span x-text="task.dueDate ? 'Change due date' : 'Set due date'"></span>
         </button>
         <button type="button" role="menuitem" x-on:click="pickEstimate()" class={menuItem}>
-            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <Icon name="clock" class="w-4 h-4 shrink-0 text-gray-400" />
             <span x-text="task.estimateMinutes ? 'Change estimate' : 'Set estimate'"></span>
         </button>
         <button type="button" role="menuitem"
@@ -205,7 +196,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
             x-bind:disabled="$store.todos.isFirstTask(task.id)"
             class={menuItem}
         >
-            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+            <Icon name="chevron-up" class="w-4 h-4 shrink-0 text-gray-400" />
             <span>Move up</span>
         </button>
         <button type="button" role="menuitem"
@@ -213,11 +204,11 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
             x-bind:disabled="$store.todos.isLastTask(task.id)"
             class={menuItem}
         >
-            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+            <Icon name="chevron-down" class="w-4 h-4 shrink-0 text-gray-400" />
             <span>Move down</span>
         </button>
         <button type="button" role="menuitem" x-on:click="deleteTask(task)" class={`${menuItem} ${menuDanger}`}>
-            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            <Icon name="trash" class="w-4 h-4 shrink-0 text-gray-400" />
             <span>Delete task</span>
         </button>
     </div>

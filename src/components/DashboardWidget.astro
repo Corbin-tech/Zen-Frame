@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // One dashboard widget, picked by id. Dashboard.astro places these in its columns in the
 // order saved in Settings, inside its x-data="dashboard" scope, so every widget reads the
 // dashboard's getters. To add a widget: add it to DASHBOARD_WIDGETS in settingsStore.ts,
@@ -259,7 +260,7 @@ const checkbox = 'w-4 h-4 shrink-0 rounded-full border-gray-300 dark:border-slat
                         x-on:click="$store.pomoState.startFocus(nextTask.id); $dispatch('change-tab', { tab: 'pomodoro' })"
                         class="touch-height flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-lg bg-white text-teal-800 hover:bg-teal-50 transition-colors"
                     >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <Icon name="clock" class="w-4 h-4" />
                         Start focus
                     </button>
                     <button
@@ -325,7 +326,7 @@ const checkbox = 'w-4 h-4 shrink-0 rounded-full border-gray-300 dark:border-slat
         <ul class="space-y-2" x-show="recentlyCompleted.length">
             <template x-for="task in recentlyCompleted" :key="task.id">
                 <li class="flex items-center gap-2.5 text-sm">
-                    <svg class="w-4 h-4 shrink-0 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                    <Icon name="check" class="w-4 h-4 shrink-0 text-teal-600 dark:text-teal-400" />
                     <span class="flex-1 min-w-0 truncate text-gray-600 dark:text-gray-300" x-text="task.todo"></span>
                     <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400" x-text="timeAgo(task.completedAt)"></span>
                 </li>
@@ -438,7 +439,7 @@ const checkbox = 'w-4 h-4 shrink-0 rounded-full border-gray-300 dark:border-slat
         <ul class="space-y-2" x-show="$store.goals.sortedNotes.length">
             <template x-for="note in $store.goals.sortedNotes.slice(0, 4)" :key="note.id">
                 <li class="flex gap-2 rounded-lg bg-gray-50 dark:bg-slate-700/40 px-3 py-2 text-sm text-gray-700 dark:text-gray-200">
-                    <svg x-show="note.pinned" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-teal-600 dark:text-teal-400" viewBox="0 0 24 24" aria-label="Pinned"><path fill="currentColor" stroke="none" d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z" /></svg>
+                    <Icon name="bookmark" x-show="note.pinned" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-teal-600 dark:text-teal-400 fill-current" aria-label="Pinned" />
                     <span class="min-w-0 line-clamp-3 whitespace-pre-line" x-text="note.text"></span>
                 </li>
             </template>
