@@ -152,6 +152,8 @@ test('Skip link jumps to #main-content and global timer pill announces remaining
   await expect(skipLink).toHaveAttribute('href', '#main-content');
   await skipLink.focus();
   await expect(skipLink).toBeVisible();
+  await skipLink.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
 
   // Start the timer and check the global pill's accessible name on another tab
   await page.locator('[data-area="focus"]').click();
