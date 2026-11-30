@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // Close the day: a calm 60-second evening wrap-up modal.
 // Opened via the "open-close-day" window event (from Dashboard or the evening reminder toast).
 const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-white text-sm focus:border-teal-500 focus:ring-teal-500';
@@ -45,7 +46,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
                     class="touch-target inline-flex items-center justify-center p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:hover:text-gray-200 dark:hover:bg-slate-800 transition-colors"
                     aria-label="Close wrap-up"
                 >
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <Icon name="close" class="w-5 h-5" />
                 </button>
             </header>
 
@@ -71,7 +72,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
                             type="button"
                             x-show="unfinishedToday.length > 0"
                             x-on:click="moveAllToTomorrow()"
-                            class="text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
+                            class="hit-area text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
                         >Move all to tomorrow</button>
                     </div>
                     <div x-show="unfinishedToday.length" class="rounded-xl bg-warmth/20 dark:bg-warmth/10 ring-1 ring-warmth-deep/15 dark:ring-warmth/20 p-3.5 space-y-2">
@@ -86,7 +87,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
                                     <button
                                         type="button"
                                         x-on:click="moveOneToTomorrow(task.id)"
-                                        class="shrink-0 text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
+                                        class="hit-area shrink-0 text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
                                     >Tomorrow</button>
                                 </li>
                             </template>

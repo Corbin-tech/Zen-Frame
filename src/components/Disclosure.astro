@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // A show/hide section: a full-width toggle row and the content it controls. Closed by default.
 // The choice is saved under `storageKey` with saveString(), so it stays as the person left it.
 // A bubbling "reveal" event from inside the content opens it (Settings uses this for deep links).
@@ -27,7 +28,7 @@ const { id, title, hint, storageKey, class: contentClass = '' } = Astro.props;
             <span id={`${id}-title`} class="block text-base font-semibold text-gray-900 dark:text-white">{title}</span>
             {hint && <span id={`${id}-hint`} class="block mt-0.5 text-sm text-gray-500 dark:text-gray-400">{hint}</span>}
         </span>
-        <svg class="w-5 h-5 shrink-0 text-gray-500 dark:text-gray-400 transition-transform duration-200" x-bind:class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+        <Icon name="chevron-down" class="w-5 h-5 shrink-0 text-gray-500 dark:text-gray-400 transition-transform duration-200" x-bind:class="open && 'rotate-180'" />
     </button>
     <div id={id} x-show="open" x-cloak class={contentClass}>
         <slot />
