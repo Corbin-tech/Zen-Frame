@@ -496,15 +496,28 @@ export function initPomoStore() {
       this.undoSnapshot = snapshot;
       // Read it back: in an Alpine store this is a reactive proxy, which never equals the raw object.
       const stored = this.undoSnapshot;
-      this.undoTimer = setTimeout(() => {
-        if (this.undoSnapshot === stored) this.clearUndo();
-      }, UNDO_WINDOW_MS);
+      const scheduleExpiry = () => {
+        if (this.undoTimer) clearTimeout(this.undoTimer);
+        this.undoTimer = setTimeout(() => {
+          if (this.undoSnapshot === stored) this.clearUndo();
+        }, UNDO_WINDOW_MS);
+      };
+      scheduleExpiry();
       window.dispatchEvent(new CustomEvent("app-toast", {
         detail: {
           title,
           body: "",
           actionLabel: "Undo",
-          onAction: () => this.restoreSnapshot(stored)
+          onAction: () => this.restoreSnapshot(stored),
+          onPause: () => {
+            if (this.undoSnapshot === stored && this.undoTimer) {
+              clearTimeout(this.undoTimer);
+              this.undoTimer = null;
+            }
+          },
+          onResume: () => {
+            if (this.undoSnapshot === stored) scheduleExpiry();
+          }
         }
       }));
     },
