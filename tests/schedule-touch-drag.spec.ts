@@ -38,7 +38,10 @@ async function openScheduleWithBlock(page: Page, endTimeMinutes = 660) {
   }, endTimeMinutes);
   await page.goto('/');
   await openView(page, 'schedule');
-  await page.waitForTimeout(250);
+  await page.waitForLoadState('networkidle');
+  // At the fixed 9 AM time, scrollToFocus puts 8 AM at the top.
+  const scroller = page.locator('[x-ref="scroller"]').last();
+  await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBe(112);
 }
 
 async function savedBlock(page: Page) {
