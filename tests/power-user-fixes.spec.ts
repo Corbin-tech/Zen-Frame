@@ -86,7 +86,7 @@ test('Insights rolls over to the new month after midnight without reloading', as
 });
 
 test('pausing Pomodoro immediately after skipping Breathing Start shows Resume and skips breathing', async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date(2026, 10, 30, 10, 0, 0) });
   await page.addInitScript(() => {
     if (sessionStorage.getItem('__seeded_immediate_pause')) return;
     sessionStorage.setItem('__seeded_immediate_pause', '1');
@@ -101,11 +101,15 @@ test('pausing Pomodoro immediately after skipping Breathing Start shows Resume a
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  // Freeze the clock right before skipping and advance only 250ms so the dialog
+  // finishes closing without letting the 1s timer interval fire.
+  await page.clock.pauseAt(new Date(2026, 10, 30, 10, 1, 0));
   await dialog.getByRole('button', { name: 'Skip to focus' }).click();
+  await page.clock.runFor(250);
   await expect(dialog).toBeHidden();
 
-  // Pause immediately before the first 1-second tick fires
   await timer.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(timer).toContainText('25:00');
   const resumeBtn = timer.getByRole('button', { name: 'Resume', exact: true });
   await expect(resumeBtn).toBeVisible();
 
