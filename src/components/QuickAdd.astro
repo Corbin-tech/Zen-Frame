@@ -193,43 +193,38 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             get parsed() {
                 const todayKey = toDateKey();
                 if (!this.ignoredTokens.length) return parseQuickAdd(this.name, todayKey);
-                let masked = this.name;
-                const placeholders = [];
-                const isWord = (ch) => Boolean(ch) && /[\p{L}\p{N}_]/u.test(ch);
-                for (const raw of this.ignoredTokens) {
-                    let from = 0;
-                    let index = -1;
-                    while ((index = masked.indexOf(raw, from)) !== -1) {
-                        const end = index + raw.length;
-                        if (raw.startsWith('#') || (!isWord(masked[index - 1]) && !isWord(masked[end]))) break;
-                        from = index + 1;
-                    }
-                    if (index === -1) continue;
-                    const token = `\uE000${placeholders.length}\uE000`;
-                    placeholders.push({ token, raw });
-                    masked = masked.slice(0, index) + token + masked.slice(index + raw.length);
-                }
-                const result = parseQuickAdd(masked, todayKey);
-                let title = result.title;
-                for (const { token, raw } of placeholders) {
-                    title = title.replace(token, raw);
-                }
-                return { ...result, title };
+                const ignored = new Set(this.ignoredTokens);
+                const seen = new Map();
+                return parseQuickAdd(this.name, todayKey, (match) => {
+                    const base = `${match.kind}\0${match.raw}`;
+                    const nth = seen.get(base) ?? 0;
+                    seen.set(base, nth + 1);
+                    return ignored.has(`${base}\0${nth}`);
+                });
             },
 
             get chips() {
                 if (this.mode !== 'task' || !this.name.trim()) return [];
                 const todayKey = toDateKey();
-                return this.parsed.matches.map(match => ({
-                    ...match,
-                    label: chipLabelFor(match, todayKey),
-                    unresolved: match.kind === 'cluster'
-                        && !resolveClusterByName(this.$store.todos.clusters, String(match.value))
-                }));
+                const ignored = new Set(this.ignoredTokens);
+                const seen = new Map();
+                return this.parsed.matches.map(match => {
+                    const base = `${match.kind}\0${match.raw}`;
+                    let nth = seen.get(base) ?? 0;
+                    while (ignored.has(`${base}\0${nth}`)) nth += 1;
+                    seen.set(base, nth + 1);
+                    return {
+                        ...match,
+                        key: `${base}\0${nth}`,
+                        label: chipLabelFor(match, todayKey),
+                        unresolved: match.kind === 'cluster'
+                            && !resolveClusterByName(this.$store.todos.clusters, String(match.value))
+                    };
+                });
             },
 
             removeChip(chip) {
-                this.ignoredTokens = [...this.ignoredTokens, chip.raw];
+                this.ignoredTokens = [...this.ignoredTokens, chip.key];
                 this.$refs.name.focus();
             },
 
