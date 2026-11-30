@@ -713,8 +713,20 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
             return rows[index + 1] ?? rows[index - 1] ?? null;
         },
 
+        focusManagerFallback(root) {
+            const scope = root instanceof Element ? root : document;
+            const fallback = Array.from(scope.querySelectorAll('input:not([disabled]):not([type="hidden"]), button:not([disabled])'))
+                .find(node => this.isVisible(node));
+            if (fallback instanceof HTMLElement) {
+                fallback.focus();
+                return;
+            }
+            document.getElementById('main-content')?.focus();
+        },
+
         // Complete/reopen a task without dropping focus to body when the row moves between sections
         toggleRowDone(task, el) {
+            const root = el instanceof Element ? el.closest('[x-data="taskManager"]') : null;
             const neighbor = this.neighborRow(el);
             const wasDone = task.completed;
             const title = task.todo || 'task';
@@ -726,16 +738,19 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                 const movedRow = document.getElementById(`item-${task.id}`);
                 if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
                 else if (movedRow && this.isVisible(movedRow)) movedRow.focus();
+                else this.focusManagerFallback(root);
             });
         },
 
         // Delete a task and keep keyboard focus on an adjacent row instead of dropping to body
         deleteRowTask(task, el) {
+            const root = el instanceof Element ? el.closest('[x-data="taskManager"]') : null;
             const neighbor = this.neighborRow(el);
             this.$store.todos.deleteTodo(task.id);
             this.$nextTick(() => {
                 if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return;
                 if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
+                else this.focusManagerFallback(root);
             });
         }
     });
