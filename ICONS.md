@@ -8,14 +8,14 @@ The Ensō style, chosen over a plain closed line and a tinted "ink wash" variant
 
 ## Rules
 
-- **Canvas:** `viewBox="0 0 16 16"`. Stroke centers stay within 2.5 to 13.5, so ink stays within 1.75 to 14.25. Coordinates snap to 0.25.
+- **Canvas:** `viewBox="0 0 16 16"`. Stroke centers stay within 2.5 to 13.5, so ink stays within 1.75 to 14.25. Points and tips overshoot for optical size, with ink no further than 1 to 15: the sun's rays, the star's and gear's points, the calendar's rings. Hand-placed coordinates snap to 0.25; computed ones (arc ends, star, gear, diagonal rays) are rounded to 0.01.
 - **View:** straight on.
 - **Construction:** stroked paths. Only `play` and `pause` are solid (`solid` in the data): filled and stroked, so their corners match the line ends.
 - **Weight:** 1.5, uniform. Set once on the `<svg>`.
 - **Ends and corners:** round caps and round joins. Frames (calendar, board, tasks, stack) have corner radius 2; small tiles have radius 1.
 - **Line quality:** exact geometry.
 - **Tones:** one color, `currentColor`.
-- **Negative space:** details are drawn lines or dots, never cut-outs. Gaps are at least 1 unit.
+- **Negative space:** details are drawn lines or dots, never cut-outs. Gaps between strokes are at least 1 unit. A dot may sit as close as 0.35 to the stroke it belongs with (the warning mark under its stem, the bell's clapper), where the pair should read as one mark.
 - **Signature, round forms:** a full circle of radius 4.5 or more (clock, done, search lens) is left open at the top right, from 20° to 70° clockwise from the top (25° to 70° for the smaller lens), with one dot of radius 0.9 in the gap at 45°, 0.5 outside the circle's radius. Smaller circles (the sun's disc) stay closed.
 - **Signature, other forms:** where an icon has one small detail, that detail is a dot instead of a line or ring: radius 1.1 inside a body or standing alone, 0.9 when it sits beside a line (bell clapper, warning mark, list bullets, moon and sun). A dot standing in for a missing part sits at the top right (dashboard tile, sparkle, moon star, the sun's top-right ray, chart end point). Plain glyphs (chevrons, plus, close, check, swap, sort) have no dot. Never add a dot that stands for nothing.
 - **Detail:** at most three elements plus the dot.
