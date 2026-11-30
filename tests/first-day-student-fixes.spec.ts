@@ -79,7 +79,7 @@ test('auto-plan clears its no-result message when moving to tomorrow and explain
   await page.getByRole('button', { name: 'Auto-plan', exact: true }).click();
   await page.getByRole('button', { name: 'Plan this day', exact: true }).click();
 
-  const endedMessage = page.getByText("Nothing to plan: today's free hours have ended. Try tomorrow or Plan 7 days.");
+  const endedMessage = page.getByText("Nothing to plan: today's free hours have ended. Try another day or Plan 7 days.");
   await expect(endedMessage).toBeVisible();
 
   await page.getByRole('button', { name: 'Next day' }).click();

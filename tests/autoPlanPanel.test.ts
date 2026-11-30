@@ -57,6 +57,6 @@ test("after today's availability window ends, explains that today's free hours h
   vi.setSystemTime(new Date("2026-01-05T21:30:00"));
   panel.$store.todos.planning = { availability: [{ id: "hours", weekdays: [1], start: 18 * 60, end: 21 * 60 }], duration: 45, gap: 15 };
   panel.plan(1);
-  expect(panel.result).toBe("Nothing to plan: today's free hours have ended. Try tomorrow or Plan 7 days.");
+  expect(panel.result).toBe("Nothing to plan: today's free hours have ended. Try another day or Plan 7 days.");
   expect(panel.lastPlan).toBeNull();
 });

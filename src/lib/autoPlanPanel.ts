@@ -40,7 +40,7 @@ export function plan(this: PlanContext, dayCount: number) {
   this.result = count
     ? `Planned ${count} ${count === 1 ? 'task' : 'tasks'}${dayCount > 1 ? ` over ${days} ${days === 1 ? 'day' : 'days'}` : ''}.`
     : todayAvailabilityEnded(this.$store.todos, this.selectedDate, dayCount)
-      ? "Nothing to plan: today's free hours have ended. Try tomorrow or Plan 7 days."
+      ? "Nothing to plan: today's free hours have ended. Try another day or Plan 7 days."
       : 'Nothing to plan: no free time left, or every open task already has a block.';
 }
 
