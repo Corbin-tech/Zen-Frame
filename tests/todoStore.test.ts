@@ -158,6 +158,10 @@ test("skipTaskToEndOfCluster advances past a single-task cluster when another op
   store.skipTaskToEndOfCluster(loneClustered.id);
   expect(store.nextTask?.id).toBe(loose.id);
 
+  // Skipping the sole loose task after the cluster was skipped cycles back instead of repeating
+  store.skipTaskToEndOfCluster(loose.id);
+  expect(store.nextTask?.id).toBe(loneClustered.id);
+
   // Skipping the sole unclustered open task moves it behind the remaining open task
   store.skippedClusters = [];
   store.items = [loose, cluster, loneClustered];

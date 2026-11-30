@@ -819,6 +819,8 @@ function createTodosStore() {
         const lastIndex = items.findIndex(item => item.id === otherOpen[otherOpen.length - 1].id);
         items.splice(lastIndex + 1, 0, task);
         if (task.startedAt) task.zenDeferredStart = task.startedAt;
+        const hasVisibleOther = otherOpen.some(item => !item.parentId || !this.skippedClusters.includes(item.parentId));
+        if (!hasVisibleOther) this.skippedClusters = [];
         this.items = items;
         this.saveTodos();
         return;
