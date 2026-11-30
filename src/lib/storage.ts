@@ -163,6 +163,9 @@ export function importBackup(raw: string): { ok: boolean; error?: string; count?
     if (ARRAY_KEYS.has(key) && !Array.isArray(value)) {
       return { ok: false, error: `Invalid "${key}" data in backup.` };
     }
+    if (key === "scheduledItems" && Array.isArray(value) && value.includes(null)) {
+      return { ok: false, error: `Invalid "${key}" data in backup.` };
+    }
     if (OBJECT_KEYS.has(key) && !isPlainObject(value)) {
       return { ok: false, error: `Invalid "${key}" data in backup.` };
     }
