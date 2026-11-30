@@ -48,10 +48,6 @@ export const ICONS = {
   quote: { line: ['M3.25 10.25C3.25 7.5 4.25 5.75 6.25 4.75M9.25 10.25c0-2.75 1-4.5 3-5.5'], dots: [[5, 10.5, 1.75], [11, 10.5, 1.75]] },
   stack: { body: ['M4.5 8H11.5a2 2 0 0 1 2 2V11.5a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z'], line: ['M4.25 5.25h7.5M6 2.5h4'] },
   done: { line: ['M13.64 5.95A6 6 0 1 1 10.05 2.36', 'M5.25 8.25L7.1 10.1l3.4-3.7'], dots: [[12.6, 3.4, 0.9]] },
-  list: { line: ['M6.5 4h7M6.5 8h5M6.5 12h3'], dots: [[3.25, 4, 0.9], [3.25, 8, 0.9], [3.25, 12, 0.9]] },
-  timeline: { line: ['M2.5 4h11M2.5 12h11M2.5 8h5.5'], dots: [[11.5, 8, 1.1]] },
-  shield: { body: ['M8 2.25l5 1.9v3.6c0 3-2.2 5-5 6-2.8-1-5-3-5-6v-3.6Z'], line: ['M5.75 8l1.6 1.6 2.9-3.2'] },
-  checklist: { line: ['M2.5 5.25L4.25 7 7.5 3.5M10.5 5.25h3M7 11h6.5'], dots: [[3.75, 11, 1.1]] },
 } satisfies Record<string, IconShape>;
 
 export type IconName = keyof typeof ICONS;

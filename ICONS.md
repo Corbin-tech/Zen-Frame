@@ -8,7 +8,7 @@ The Ensō style, chosen over a plain closed line and a tinted "ink wash" variant
 
 ## Rules
 
-- **Canvas:** `viewBox="0 0 16 16"`. Stroke centers stay within 2 to 14, so ink stays within 1.25 to 14.75. Most icons sit inside 2.5 to 13.5; round and pointed forms (clock, done, gear, star, moon, shield) use the outer band so they match the squarer icons in optical size. The sun's rays are the one exception, reaching 1 to 15. Hand-placed coordinates snap to 0.25; computed ones (arc ends, star, gear, diagonal rays) are rounded to 0.01.
+- **Canvas:** `viewBox="0 0 16 16"`. Stroke centers stay within 2 to 14, so ink stays within 1.25 to 14.75. Most icons sit inside 2.5 to 13.5; round and pointed forms (clock, done, gear, star, moon) use the outer band so they match the squarer icons in optical size. The sun's rays are the one exception, reaching 1 to 15. Hand-placed coordinates snap to 0.25; computed ones (arc ends, star, gear, diagonal rays) are rounded to 0.01.
 - **View:** straight on.
 - **Construction:** stroked paths. Only `play` and `pause` are solid (`solid` in the data): filled and stroked, so their corners match the line ends.
 - **Weight:** 1.5, uniform. Set once on the `<svg>`.
@@ -17,7 +17,7 @@ The Ensō style, chosen over a plain closed line and a tinted "ink wash" variant
 - **Tones:** one color, `currentColor`.
 - **Negative space:** details are drawn lines or dots, never cut-outs. Gaps between strokes are at least 1 unit. A dot may sit as close as 0.35 to the stroke it belongs with (the warning mark under its stem, the bell's clapper), where the pair should read as one mark.
 - **Signature, round forms:** a full circle of radius 4.5 or more (clock, done, search lens) is left open at the top right, from 20° to 70° clockwise from the top (25° to 70° for the smaller lens), with one dot of radius 0.9 in the gap at 45°, 0.5 outside the circle's radius. Smaller circles (the sun's disc) stay closed.
-- **Signature, other forms:** where an icon has one small detail, that detail is a dot instead of a line or ring: radius 1.1 inside a body or standing alone, 0.9 when it sits beside a line (bell clapper, warning mark, list bullets, moon and sun). A dot standing in for a missing part sits at the top right (dashboard tile, sparkle, moon star, the sun's top-right ray, chart end point). Plain glyphs (chevrons, plus, close, check, swap, sort) have no dot. Never add a dot that stands for nothing.
+- **Signature, other forms:** where an icon has one small detail, that detail is a dot instead of a line or ring: radius 1.1 inside a body or standing alone, 0.9 when it sits beside a line (bell clapper, warning mark, moon and sun). A dot standing in for a missing part sits at the top right (dashboard tile, sparkle, moon star, the sun's top-right ray, chart end point). Plain glyphs (chevrons, plus, close, check, swap, sort) have no dot. Never add a dot that stands for nothing.
 - **Detail:** at most three elements plus the dot.
 - **Fill:** closed outlines are `body` paths with no `fill` attribute, so a `fill-current` class on the icon fills them (bookmark and star when selected). Open strokes are `line` paths with `fill="none"`.
 
