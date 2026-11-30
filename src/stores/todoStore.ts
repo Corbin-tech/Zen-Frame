@@ -877,9 +877,12 @@ function createTodosStore() {
       const planned = new Set(this.scheduledItems
         .filter(({ repeat, date, taskId }) => {
           if (repeat) return !repeat.until || repeat.until >= today;
-          const due = this.find(taskId)?.dueDate;
-          if (due && date < due) return false;
-          return date >= today;
+          if (date < today) return false;
+          if (date < start) {
+            const due = this.find(taskId)?.dueDate;
+            if (due && date < due) return false;
+          }
+          return true;
         })
         .map(item => item.taskId));
       const tasks = this.openTasks.filter(task => task.todo.trim() && !planned.has(task.id));
