@@ -19,7 +19,9 @@ const BACKUP_KEYS = [
   "boardCluster",
   "boardSort",
   "boardWipLimit",
-  "insightsRange"
+  "insightsRange",
+  "insightsDetails",
+  "settingsMore"
 ] as const;
 
 type BackupKey = typeof BACKUP_KEYS[number];
@@ -36,7 +38,7 @@ const ARRAY_KEYS = new Set<BackupKey>([
 ]);
 
 const OBJECT_KEYS = new Set<BackupKey>(["planning", "checkIns", "pomoState", "settings"]);
-const STRING_KEYS = new Set<BackupKey>(["theme", "activeTab", "boardCluster", "boardSort", "boardWipLimit", "insightsRange"]);
+const STRING_KEYS = new Set<BackupKey>(["theme", "activeTab", "boardCluster", "boardSort", "boardWipLimit", "insightsRange", "insightsDetails", "settingsMore"]);
 
 export function loadSessionJson<T>(key: string, fallback: T): T {
   try {

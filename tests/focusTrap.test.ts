@@ -13,6 +13,7 @@ function fixture() {
   const first = element(), middle = element(), last = element();
   const elements = [element(-1), element(0, true), first, middle, last, element(0, false, false)];
   const panel = {
+    matches: () => false,
     querySelectorAll: vi.fn(() => elements),
     contains: (active: unknown) => elements.includes(active as typeof first),
   } as unknown as HTMLElement;
