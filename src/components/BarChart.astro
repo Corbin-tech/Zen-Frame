@@ -20,6 +20,7 @@ const chartData = `{
     hovered: null,
     activeIndex: 0,
     moveBar(event, list) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         const bars = Array.from(list.querySelectorAll('[role="listitem"]'));
         if (!bars.length) return;
         const current = Math.max(0, bars.indexOf(document.activeElement));
