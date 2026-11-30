@@ -1,237 +1,108 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import EnsoMark from '../components/EnsoMark.astro';
-import DarkModeToggle from '../components/darkModeToggle.astro';
-
-const pageDescription =
-	'Five calm design principles behind Zen Frame: no guilt for unfinished work, one next step, local-first privacy, accessible contrast, and opt-in assistance.';
+import ProductPage from '../layouts/ProductPage.astro';
 
 const principles = [
 	{
-		number: '01',
-		title: 'No guilt for unfinished work',
-		body: 'Plans change, energy dips, and days run short. Carrying a task into tomorrow is normal, not a failure. Zen Frame avoids streak counters and guilt metrics in favor of calm reminders that help you pick back up without dread.',
-		inAppLabel: 'In the app',
-		inApp: 'Zero streak counters anywhere. Insights counts days active and focus moments instead of runs or scores. Tasks from earlier days wear a soft Warmth tint and plain carried-over wording, and red is reserved strictly for destructive actions.',
-		warmthDot: true,
+		id: 'no-guilt',
+		title: 'Make room for real life.',
+		short: 'No guilt for unfinished work',
+		body: 'A plan is a starting point, not a test. Some days you finish everything. Some days you begin again. Your workspace should help you return to what matters, not make you feel behind.',
+		example: 'Carried-over tasks use gentle language. Insights shows activity and focus, without streaks to protect or scores to chase.',
 	},
 	{
-		number: '02',
-		title: 'One next step, not everything at once',
-		body: 'Looking at forty tasks at once makes starting harder, not easier. Our mark — an open circle with a single dot at the opening — is the whole layout philosophy: leave room to begin, and focus on one concrete step.',
-		inAppLabel: 'In the app',
-		inApp: 'Next step isolates one task at a time with nothing else in view, alongside focused Overview, Tasks, Board, Schedule, Goals, Insights, and Timer views.',
-		warmthDot: false,
+		id: 'one-next-step',
+		title: 'Bring the next step into focus.',
+		short: 'One thing at a time',
+		body: 'You need somewhere to keep the whole plan, and somewhere to stop looking at it. We separate organizing from doing so you can see the big picture when you need it and set it aside when you do not.',
+		example: 'Keep the details in Tasks, Board, and Schedule. Switch to Next step for a single task, or use the Timer for a focused session.',
 	},
 	{
-		number: '03',
-		title: 'Your work stays on your device',
-		body: 'You should not have to create an account, hand over an email address, or accept background tracking just to write down a to-do list. Your tasks, schedules, notes, and focus sessions live in your browser\u2019s local storage, nowhere else.',
-		inAppLabel: 'In the app',
-		inApp: 'Zero accounts, zero analytics, zero third-party CDNs, and full JSON backup export whenever you want it.',
-		warmthDot: false,
+		id: 'local-first',
+		title: 'Keep your work yours.',
+		short: 'Local-first, no account required',
+		body: 'Writing a task should not mean signing up for another service. Your planning data is saved in this browser, on this device. There is no account to create and no automatic cloud sync.',
+		example: 'Export a backup from Settings whenever you want. Keep a copy somewhere safe: clearing browser data can remove your saved workspace.',
 	},
 	{
-		number: '04',
-		title: 'Readable and accessible by default',
-		body: 'Calm design only works if everyone can read and navigate it comfortably. Every color pairing is measured for contrast, every state is shown in words as well as color, and motion stays subtle.',
-		inAppLabel: 'In the app',
-		inApp: 'WCAG 2.2 AA contrast across light mode, dark mode, and all 9 accent colors; explicit In focus task badges alongside completion states; self-hosted Newsreader, Inter, Lexend, and Atkinson Hyperlegible fonts; and automatic support for reduced motion.',
-		warmthDot: false,
+		id: 'your-comfort',
+		title: 'Let comfort be a setting.',
+		short: 'A workspace that adapts to you',
+		body: 'Quiet does not look the same to everyone. Readable type, clear labels, and room to move matter more than a single perfect aesthetic. Your preferences should come with you, not get in the way.',
+		example: 'Choose light or dark mode, adjust text size, and pick a font, including Lexend or Atkinson Hyperlegible. The interface also respects your device’s reduced-motion preference.',
 	},
 	{
-		number: '05',
-		title: 'Assistance that asks first, never takes over',
-		body: 'Sometimes the hardest part of a task is breaking it into pieces, sorting a messy brain dump, or guessing how long it will actually take. As we build optional AI helpers for Zen Frame Plus, they will follow the same calm rules as the rest of the app: literal wording, realistic time ranges, and human control.',
-		inAppLabel: 'Coming in Plus',
-		inApp: 'Every helper — Breakdown, Brain dump, and Estimate — shows an editable preview first and never changes your list without your click. Nothing you send is logged, stored, or used to train models.',
-		warmthDot: false,
-	},
-];
-
-const comparisonRows = [
-	{
-		area: 'Price and account',
-		core: 'Free forever, no account required',
-		plus: 'Optional paid tier with a free trial allowance; account used only for billing',
-	},
-	{
-		area: 'Where tasks live',
-		core: 'Locally in your browser (localStorage)',
-		plus: 'Still locally in your browser — Plus never locks or syncs your data',
-	},
-	{
-		area: 'Network and privacy',
-		core: 'Zero outbound requests or tracking',
-		plus: 'Opt-in only; sends only the text you submit to a helper, with zero retention',
-	},
-	{
-		area: 'Core features',
-		core: 'Overview, Tasks, Board, Schedule, Goals, Insights (Stillpoint recaps), Timer, Next step, and manual time estimates',
-		plus: 'Adds AI Breakdown, Brain dump, Estimate ranges, and Learning your pace',
-	},
-	{
-		area: 'Control',
-		core: 'Everything stays manual and predictable',
-		plus: 'Preview-only suggestions you can edit, accept, or discard before anything changes',
+		id: 'your-control',
+		title: 'Leave the decisions with you.',
+		short: 'Support, without taking over',
+		body: 'A useful tool offers a way forward without deciding what your day should be. You choose what matters, how much time to give it, and when to change the plan.',
+		example: 'Set your own time estimates, arrange your schedule, and choose the task you focus on. Optional help should support that control, never replace it.',
 	},
 ];
 ---
 
-<Layout title="Calm design principles — Zen Frame" workspace={false} description={pageDescription} skipTarget="page-content">
-	<div class="mx-auto max-w-3xl pt-4 sm:pt-8">
-		<header class="flex items-center justify-between gap-4 border-b border-gray-200/80 pb-4 dark:border-white/10">
-			<a
-				href="/"
-				class="touch-target inline-flex items-center gap-2.5 rounded-lg text-gray-900 transition-opacity hover:opacity-80 dark:text-gray-50"
-			>
-				<EnsoMark class="h-6 w-6 shrink-0" />
-				<span class="text-base font-medium tracking-tight">Zen Frame</span>
-			</a>
+<ProductPage
+	title="Calm design principles — Zen Frame"
+	description="Five calm design principles behind Zen Frame: no guilt, one next step, local-first planning, personal comfort, and control over your day."
+	page="principles"
+>
+	<section aria-labelledby="principles-heading" class="grid gap-10 pb-12 sm:pb-16 lg:grid-cols-[1.5fr_1fr] lg:gap-24">
+		<div>
+			<p class="eyebrow">Calm design principles</p>
+			<h1 id="principles-heading" class="editorial mt-5 max-w-2xl text-5xl font-normal leading-[1.06] tracking-tight text-gray-900 sm:text-6xl lg:text-7xl dark:text-gray-50">Built for your day.<br /><span class="text-teal-700 dark:text-teal-300">Not the other way around.</span></h1>
+			<p class="mt-6 max-w-xl text-base leading-relaxed text-gray-600 sm:text-lg dark:text-gray-300">Zen Frame is a place to plan, focus, and begin again. These are the choices that keep it useful without adding more pressure to your day.</p>
+		</div>
+		<nav aria-label="On this page" class="self-end border-l border-gray-900/15 pl-6 lg:pb-1 dark:border-white/15">
+			<p class="eyebrow mb-3">Five principles. One quieter workspace.</p>
+			<ol>
+				{principles.map((principle, index) => (
+					<li><a href={`#${principle.id}`} class="touch-target group inline-flex items-center gap-4 rounded-sm py-2 text-sm text-gray-600 hover:text-teal-700 dark:text-gray-300 dark:hover:text-teal-300">
+						<span class="text-xs tabular-nums text-gray-500 dark:text-gray-400">0{index + 1}</span>
+						<span class="group-hover:underline underline-offset-4">{principle.short}</span>
+					</a></li>
+				))}
+			</ol>
+		</nav>
+	</section>
 
-			<div class="flex items-center gap-2">
-				<DarkModeToggle />
-				<a href="/" class="btn-secondary touch-target">
-					<span>Open app</span>
-					<span aria-hidden="true">&rarr;</span>
-				</a>
-			</div>
-		</header>
-
-		<article id="page-content" tabindex="-1" class="mx-auto max-w-2xl space-y-12 py-10 sm:py-14 focus:outline-none">
-			<!-- Hero -->
-			<section aria-labelledby="principles-heading" class="space-y-6">
-				<p class="eyebrow">Calm design principles</p>
-				<h1
-					id="principles-heading"
-					class="editorial font-normal text-3xl leading-tight tracking-tight text-gray-900 sm:text-5xl dark:text-gray-50"
-				>
-					A quieter way to begin.
-				</h1>
-				<div class="space-y-4 text-base leading-relaxed text-gray-700 sm:text-lg dark:text-gray-300">
-					<p>
-						Most productivity tools treat your attention like a ledger that is always behind. Red overdue counts,
-						broken streaks, and cluttered dashboards turn a small task into a wall before you even start.
-					</p>
-					<p>
-						Zen Frame is built for students and anyone who wants gentler support with executive function. It gives you
-						a warm paper surface, one clear next step, and a workspace that stays out of your way.
-					</p>
-				</div>
-				<p class="flex items-center gap-2.5 pt-2 text-sm font-medium text-gray-600 dark:text-gray-400">
-					<span class="inline-block h-2 w-2 shrink-0 rounded-full bg-[#D7B36A]" aria-hidden="true"></span>
-					<span>One next step. One clear action. No catching up.</span>
-				</p>
-			</section>
-
-			<!-- The five principles -->
-			<section aria-labelledby="five-principles-heading" class="space-y-6">
-				<h2 id="five-principles-heading" class="sr-only">Five calm design principles</h2>
-				<ol class="space-y-6">
-					{principles.map((item) => (
-						<li class="panel p-6 sm:p-8">
-							<p class="eyebrow">{item.number}</p>
-							<h3 class="editorial font-normal mt-2 text-2xl leading-snug tracking-tight text-gray-900 dark:text-gray-50">
-								{item.title}
-							</h3>
-							<p class="mt-3 text-base leading-relaxed text-gray-700 dark:text-gray-300">
-								{item.body}
-							</p>
-							<p class="mt-5 flex items-start gap-2.5 border-t border-gray-200/80 pt-4 text-sm leading-relaxed text-gray-600 dark:border-white/10 dark:text-gray-400">
-								{item.warmthDot && (
-									<span
-										class="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#D7B36A]"
-										aria-hidden="true"
-									></span>
-								)}
-								<span>
-									<strong class="font-medium text-gray-900 dark:text-gray-200">{item.inAppLabel}:</strong>{' '}
-									{item.inApp}
-								</span>
-							</p>
-						</li>
-					))}
-				</ol>
-			</section>
-
-			<!-- The boundary: Core vs Plus -->
-			<section aria-labelledby="boundary-heading" class="space-y-4">
-				<p class="eyebrow">Our promise</p>
-				<h2
-					id="boundary-heading"
-					class="editorial font-normal text-2xl leading-snug tracking-tight text-gray-900 sm:text-3xl dark:text-gray-50"
-				>
-					What stays free, and what Plus adds.
-				</h2>
-				<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
-					Core Zen Frame will always stay free, private, and local-first. Zen Frame Plus is an optional paid layer
-					solely for hosted AI helpers that cost money to run.
-				</p>
-
-				<div class="panel overflow-hidden">
-					<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Zen Frame Core versus Plus comparison">
-						<table class="w-full min-w-[32rem] border-collapse text-left text-sm">
-							<thead>
-								<tr class="border-b border-gray-200/80 bg-gray-50/70 dark:border-white/10 dark:bg-slate-900/40">
-									<th scope="col" class="px-4 py-3.5 font-medium text-gray-900 sm:px-6 dark:text-gray-100">
-										Area
-									</th>
-									<th scope="col" class="px-4 py-3.5 font-medium text-gray-900 sm:px-6 dark:text-gray-100">
-										Zen Frame (Core)
-									</th>
-									<th scope="col" class="px-4 py-3.5 font-medium text-gray-900 sm:px-6 dark:text-gray-100">
-										Zen Frame Plus (Planned)
-									</th>
-								</tr>
-							</thead>
-							<tbody class="divide-y divide-gray-200/70 dark:divide-white/10">
-								{comparisonRows.map((row) => (
-									<tr class="align-top">
-										<th scope="row" class="px-4 py-4 font-medium text-gray-900 sm:px-6 dark:text-gray-100">
-											{row.area}
-										</th>
-										<td class="px-4 py-4 leading-relaxed text-gray-700 sm:px-6 dark:text-gray-300">
-											{row.core}
-										</td>
-										<td class="px-4 py-4 leading-relaxed text-gray-700 sm:px-6 dark:text-gray-300">
-											{row.plus}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
+	<section aria-labelledby="five-principles-heading">
+		<h2 id="five-principles-heading" class="sr-only">Five calm design principles</h2>
+		<ol>
+			{principles.map((principle, index) => (
+				<li id={principle.id} class="scroll-mt-8 grid gap-5 border-t border-gray-900/15 py-9 sm:grid-cols-[2rem_1fr] sm:gap-x-6 sm:py-12 lg:grid-cols-[3rem_1fr_1.3fr] lg:gap-x-10 dark:border-white/15">
+					<p class="pt-1 text-sm tabular-nums text-teal-700 dark:text-teal-300" aria-hidden="true">0{index + 1}</p>
+					<h3 class="editorial max-w-sm text-3xl font-normal leading-tight tracking-tight text-gray-900 sm:text-4xl dark:text-gray-50">{principle.title}</h3>
+					<div class="space-y-5 sm:col-start-2 lg:col-start-auto">
+						<p class="text-base leading-relaxed text-gray-600 dark:text-gray-300">{principle.body}</p>
+						<div class="border-l-2 border-teal-700/30 pl-4 dark:border-teal-300/30">
+							<p class="mb-1 text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-teal-300">In your workspace</p>
+							<p class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">{principle.example}</p>
+						</div>
 					</div>
-				</div>
-			</section>
+				</li>
+			))}
+		</ol>
+	</section>
 
-			<!-- Closing and quiet CTA -->
-			<section aria-labelledby="closing-heading" class="panel relative isolate overflow-hidden p-8 sm:p-10">
-				<div class="ripples text-teal-700 dark:text-teal-300" aria-hidden="true"></div>
-				<div class="relative space-y-4">
-					<h2
-						id="closing-heading"
-						class="editorial font-normal text-2xl tracking-tight text-gray-900 sm:text-3xl dark:text-gray-50"
-					>
-						Starting small counts.
-					</h2>
-					<p class="max-w-xl text-base leading-relaxed text-gray-700 dark:text-gray-300">
-						Open Zen Frame in your browser — no sign-up, no setup wizard, just a clear space for your next step.
-					</p>
-					<div class="flex flex-wrap items-center gap-4 pt-2" x-data>
-						<a href="/" class="btn-primary touch-target">
-							<span>Open Zen Frame</span>
-							<span aria-hidden="true">&rarr;</span>
-						</a>
-						<button
-							type="button"
-							x-on:click="$dispatch('open-feedback')"
-							class="touch-target inline-flex items-center text-sm font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-4 transition-colors hover:text-teal-800 dark:text-teal-300 dark:decoration-teal-300/40 dark:hover:text-teal-200 cursor-pointer"
-						>
-							Tell us what would help most
-						</button>
-					</div>
-				</div>
-			</section>
-		</article>
-	</div>
-</Layout>
+	<section aria-labelledby="promise-heading" class="mt-4 grid gap-6 rounded-2xl bg-teal-50 p-7 sm:p-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16 dark:bg-slate-800">
+		<div>
+			<p class="eyebrow">Our commitment</p>
+			<h2 id="promise-heading" class="editorial mt-3 text-3xl font-normal leading-tight tracking-tight text-gray-900 sm:text-4xl dark:text-gray-50">The essentials stay yours.</h2>
+		</div>
+		<div class="space-y-4 text-base leading-relaxed text-gray-600 dark:text-gray-300">
+			<p>Core Zen Frame stays free and local-first. Planning your day, organizing tasks, and finding focus do not require a paid account.</p>
+			<p>We are exploring optional paid AI helpers for Zen Frame Plus. They are not available today, and they will not be a requirement to keep using the core workspace.</p>
+			<a href="/roadmap" class="touch-target inline-flex items-center gap-3 rounded-sm text-sm font-medium text-teal-700 underline underline-offset-4 dark:text-teal-300">See what is on the roadmap <span aria-hidden="true">&rarr;</span></a>
+		</div>
+	</section>
+
+	<section aria-labelledby="closing-heading" class="flex flex-col justify-between gap-6 pt-12 sm:flex-row sm:items-center sm:pt-16">
+		<div>
+			<h2 id="closing-heading" class="editorial text-3xl font-normal tracking-tight text-gray-900 dark:text-gray-50">A little space to begin.</h2>
+			<p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">No sign-up. No catching up. Just your next step.</p>
+		</div>
+		<div class="flex flex-wrap items-center gap-x-6 gap-y-3" x-data>
+			<a href="/" class="btn-primary touch-target">Open Zen Frame <span aria-hidden="true">&rarr;</span></a>
+			<button type="button" x-on:click="$dispatch('open-feedback')" class="touch-target cursor-pointer rounded-sm text-sm font-medium text-teal-700 underline underline-offset-4 dark:text-teal-300">Tell us what would help most</button>
+		</div>
+	</section>
+</ProductPage>
