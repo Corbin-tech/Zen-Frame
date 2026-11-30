@@ -172,10 +172,13 @@ test('another overlay opening while breathing cancels it without starting the ti
   const breathing = page.getByRole('dialog', { name: /Breathe/ });
 
   // Hand off after breathing starts but before either overlay's focus settle tick.
-  await startBtn.evaluate((button) => {
+  const breathingStarted = await startBtn.evaluate((button) => {
     button.click();
+    const started = Boolean((window as any).Alpine?.store('pomoState')?.isBreathing);
     requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('open-settings')));
+    return started;
   });
+  expect(breathingStarted).toBe(true);
 
   await expect(breathing).toBeHidden();
   // The timer did not start while breathing was cancelled
