@@ -105,6 +105,20 @@ test('clicking the colored edge of a block opens its editor', async ({ page }) =
   await expect(page.getByRole('dialog', { name: 'Edit block' })).toBeVisible();
 });
 
+test('touch-dragging the colored edge moves the block instead of scrolling', async ({ page }) => {
+  await openScheduleWithBlock(page);
+  const block = page.getByRole('button', { name: /^Review project brief, / });
+  const scroller = page.locator('[x-ref="scroller"]').last();
+  const box = await block.boundingBox();
+  if (!box) throw new Error('block has no box');
+
+  const start = { x: box.x + 1, y: box.y + box.height - 8 };
+  await touchDrag(page, start, { x: start.x, y: start.y - 56 });
+
+  await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 540, endTimeMinutes: 600 });
+  await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBe(112);
+});
+
 test('a swipe starting in the checkbox hit area still scrolls the timeline', async ({ page }) => {
   await openScheduleWithBlock(page);
   const block = page.getByRole('button', { name: /^Review project brief, / });

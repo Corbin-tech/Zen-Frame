@@ -239,7 +239,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 x-on:keydown.enter="openModalFor(block.taskId, block.item)"
                             >
                                 <!-- The drag surface is separate so the checkbox hit area can still pan the timeline -->
-                                <div class="absolute inset-0 rounded-lg touch-none" x-on:pointerdown.stop="startMove($event, block)"></div>
+                                <div class="absolute inset-y-0 right-0 rounded-lg touch-none" style="left: calc(-1 * var(--block-accent-width))" x-on:pointerdown.stop="startMove($event, block)"></div>
                                 <div class="flex items-start gap-2 min-w-0 h-full pointer-events-none">
                                     <!-- A class meeting (a cluster block) is not a to-do -->
                                     <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
@@ -730,7 +730,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         subtitle: [this.formatRange(start, end), clusterName].filter(Boolean).join(' · '),
                         completed: this.$store.todos.isBlockDone(item, this.selectedDate),
                         style: `top: ${top}px; height: ${height}px; left: calc(${(column / columns) * 100}% + 4px); width: calc(${100 / columns}% - 8px); ` +
-                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); border-left: 3px solid ${color};`
+                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); --block-accent-width: 3px; border-left: var(--block-accent-width) solid ${color};`
                     };
                 });
             },
