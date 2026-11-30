@@ -73,7 +73,7 @@
                 for (const dropped of next.slice(0, Math.max(0, next.length - 3))) {
                     clearTimeout(this.timers.get(dropped.id));
                     this.timers.delete(dropped.id);
-                    this.holds.delete(dropped.id);
+                    if (this.holds.delete(dropped.id)) dropped.onResume?.();
                 }
                 this.toasts = next.slice(-3);
                 this.scheduleDismiss(toast);
@@ -125,6 +125,7 @@
 
             runAction(toast) {
                 const action = toast.onAction;
+                this.holds.delete(toast.id);
                 this.dismiss(toast.id);
                 action?.();
             },
@@ -132,8 +133,10 @@
             dismiss(id) {
                 clearTimeout(this.timers.get(id));
                 this.timers.delete(id);
-                this.holds.delete(id);
-                this.toasts = this.toasts.filter(toast => toast.id !== id);
+                const wasHeld = this.holds.delete(id);
+                const toast = this.toasts.find(item => item.id === id);
+                this.toasts = this.toasts.filter(item => item.id !== id);
+                if (wasHeld) toast?.onResume?.();
             }
         }));
     });
