@@ -705,7 +705,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         neighborRow(el) {
             const row = el instanceof Element ? el.closest('.task-item[data-task-id]') : null;
             if (!row) return null;
-            const root = row.closest('[x-data="taskManager"]');
+            const root = row.closest('[x-data="taskManagerPage"]');
             const rows = Array.from((root ?? document).querySelectorAll('.task-item[data-task-id]'))
                 .filter(node => this.isVisible(node));
             const index = rows.indexOf(row);
@@ -714,9 +714,11 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         },
 
         focusManagerFallback(root) {
-            const scope = root instanceof Element ? root : document;
-            const fallback = Array.from(scope.querySelectorAll('input:not([disabled]):not([type="hidden"]), button:not([disabled])'))
-                .find(node => this.isVisible(node));
+            const scope = root instanceof Element ? root : document.getElementById('main-content');
+            const fallback = scope
+                ? Array.from(scope.querySelectorAll('input:not([disabled]):not([type="hidden"]), button:not([disabled])'))
+                    .find(node => this.isVisible(node))
+                : null;
             if (fallback instanceof HTMLElement) {
                 fallback.focus();
                 return;
@@ -726,7 +728,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
 
         // Complete/reopen a task without dropping focus to body when the row moves between sections
         toggleRowDone(task, el) {
-            const root = el instanceof Element ? el.closest('[x-data="taskManager"]') : null;
+            const root = el instanceof Element ? el.closest('[x-data="taskManagerPage"]') : null;
             const neighbor = this.neighborRow(el);
             const wasDone = task.completed;
             const title = task.todo || 'task';
@@ -744,7 +746,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
 
         // Delete a task and keep keyboard focus on an adjacent row instead of dropping to body
         deleteRowTask(task, el) {
-            const root = el instanceof Element ? el.closest('[x-data="taskManager"]') : null;
+            const root = el instanceof Element ? el.closest('[x-data="taskManagerPage"]') : null;
             const neighbor = this.neighborRow(el);
             this.$store.todos.deleteTodo(task.id);
             this.$nextTick(() => {
