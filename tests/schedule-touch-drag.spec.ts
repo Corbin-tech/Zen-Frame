@@ -69,24 +69,39 @@ test('touch-dragging the bottom edge resizes a block instead of scrolling the ti
   const box = await block.boundingBox();
   if (!box) throw new Error('block has no box');
 
-  const start = { x: box.x + box.width / 2, y: box.y + box.height + 10 };
+  const start = { x: box.x + box.width / 2, y: box.y + box.height + 4 };
   await touchDrag(page, start, { x: start.x, y: start.y + 56 });
 
   await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 720 });
   expect(await scroller.evaluate(element => element.scrollTop)).toBe(initialScrollTop);
 });
 
-test('a short downward drag from the resize edge does not shorten the block', async ({ page }) => {
+test('a downward resize drag extends the block by the drag distance', async ({ page }) => {
   await openScheduleWithBlock(page);
   const block = page.getByRole('button', { name: /^Review project brief, / });
   await expect(block).toBeVisible();
   const box = await block.boundingBox();
   if (!box) throw new Error('block has no box');
 
-  const start = { x: box.x + box.width / 2, y: box.y + box.height - 14 };
-  await touchDrag(page, start, { x: start.x, y: start.y + 5 });
+  const start = { x: box.x + box.width / 2, y: box.y + box.height - 7 };
+  await touchDrag(page, start, { x: start.x, y: start.y + 14 });
 
-  await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 660 });
+  await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 675 });
+});
+
+test('tapping the blank timeline just above a block does not toggle its checkbox', async ({ page }) => {
+  await openScheduleWithBlock(page);
+  const block = page.getByRole('button', { name: /^Review project brief, / });
+  const checkbox = block.getByRole('checkbox');
+  await expect(checkbox).toBeVisible();
+  const blockBox = await block.boundingBox();
+  const checkboxBox = await checkbox.boundingBox();
+  if (!blockBox || !checkboxBox) throw new Error('block or checkbox has no box');
+
+  await page.touchscreen.tap(checkboxBox.x + checkboxBox.width / 2, blockBox.y - 8);
+
+  await expect(checkbox).not.toBeChecked();
+  await expect(page.getByRole('dialog', { name: 'Plan a block' })).toBeVisible();
 });
 
 test('the resize edge leaves a short block checkbox tappable', async ({ page }) => {

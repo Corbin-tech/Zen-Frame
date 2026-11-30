@@ -228,33 +228,39 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         <!-- Scheduled blocks -->
                         <template x-for="block in blocks" :key="block.id">
                             <div
-                                class="absolute z-10 rounded-lg pl-2.5 pr-2 py-1 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-none transition-shadow"
-                                x-bind:class="{ 'opacity-60': block.completed, 'z-30 shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
+                                class="absolute z-10 touch-none"
+                                x-bind:class="{ 'z-30': drag && drag.itemId === block.id && drag.moved }"
                                 x-bind:style="block.style"
-                                x-on:pointerdown.stop="startMove($event, block)"
-                                role="button"
-                                tabindex="0"
-                                x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
-                                x-on:keydown.enter="openModalFor(block.taskId, block.item)"
                             >
-                                <div class="flex items-start gap-2 min-w-0 h-full">
-                                    <!-- A class meeting (a cluster block) is not a to-do -->
-                                    <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
-                                    <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
-                                        <input name="block-done"
-                                            type="checkbox"
-                                            class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
-                                            x-bind:checked="block.completed"
-                                            x-on:click.stop="$store.todos.toggleBlockDone(block.item, selectedDate)"
-                                            x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
-                                        />
-                                    </label>
-                                    <div class="min-w-0 leading-tight overflow-hidden h-full">
-                                        <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
-                                            <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
-                                            <svg x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                                        </p>
-                                        <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
+                                <div
+                                    class="h-full rounded-lg pl-2.5 pr-2 py-1 overflow-hidden cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md transition-shadow"
+                                    x-bind:class="{ 'opacity-60': block.completed, 'shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
+                                    x-bind:style="block.visualStyle"
+                                    x-on:pointerdown.stop="startMove($event, block)"
+                                    role="button"
+                                    tabindex="0"
+                                    x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
+                                    x-on:keydown.enter="openModalFor(block.taskId, block.item)"
+                                >
+                                    <div class="flex items-start gap-2 min-w-0 h-full">
+                                        <!-- A class meeting (a cluster block) is not a to-do -->
+                                        <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
+                                        <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
+                                            <input name="block-done"
+                                                type="checkbox"
+                                                class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
+                                                x-bind:checked="block.completed"
+                                                x-on:click.stop="$store.todos.toggleBlockDone(block.item, selectedDate)"
+                                                x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
+                                            />
+                                        </label>
+                                        <div class="min-w-0 leading-tight overflow-hidden h-full">
+                                            <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
+                                                <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
+                                                <svg x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                            </p>
+                                            <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
+                                        </div>
                                     </div>
                                 </div>
                                 <!-- Bottom edge resizes the block -->
@@ -726,8 +732,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         title: task?.todo || 'Deleted task',
                         subtitle: [this.formatRange(start, end), clusterName].filter(Boolean).join(' · '),
                         completed: this.$store.todos.isBlockDone(item, this.selectedDate),
-                        style: `top: ${top}px; height: ${height}px; left: calc(${(column / columns) * 100}% + 4px); width: calc(${100 / columns}% - 8px); ` +
-                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); border-left: 3px solid ${color};`
+                        style: `top: ${top}px; height: ${height}px; left: calc(${(column / columns) * 100}% + 4px); width: calc(${100 / columns}% - 8px);`,
+                        visualStyle: `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); border-left: 3px solid ${color};`
                     };
                 });
             },
