@@ -8,7 +8,7 @@ The Ensō style, chosen over a plain closed line and a tinted "ink wash" variant
 
 ## Rules
 
-- **Canvas:** `viewBox="0 0 16 16"`. Stroke centers stay within 2.5 to 13.5, so ink stays within 1.75 to 14.25. Points and tips overshoot for optical size, with ink no further than 1 to 15: the sun's rays, the star's and gear's points, the calendar's rings. Hand-placed coordinates snap to 0.25; computed ones (arc ends, star, gear, diagonal rays) are rounded to 0.01.
+- **Canvas:** `viewBox="0 0 16 16"`. Stroke centers stay within 2 to 14, so ink stays within 1.25 to 14.75. Most icons sit inside 2.5 to 13.5; round and pointed forms (clock, done, gear, star, moon, shield) use the outer band so they match the squarer icons in optical size. The sun's rays are the one exception, reaching 1 to 15. Hand-placed coordinates snap to 0.25; computed ones (arc ends, star, gear, diagonal rays) are rounded to 0.01.
 - **View:** straight on.
 - **Construction:** stroked paths. Only `play` and `pause` are solid (`solid` in the data): filled and stroked, so their corners match the line ends.
 - **Weight:** 1.5, uniform. Set once on the `<svg>`.
