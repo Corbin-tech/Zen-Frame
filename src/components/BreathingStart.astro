@@ -172,7 +172,11 @@ import EnsoMark from './EnsoMark.astro';
                         window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
                         const activeEl = document.activeElement as HTMLElement | null;
                         this.returnFocus = opened.opener || (activeEl && activeEl !== document.body && activeEl !== document.documentElement ? activeEl : null);
-                        this.$nextTick(() => (this.$refs.proceed as HTMLElement | undefined)?.focus());
+                        this.$nextTick(() => {
+                            const pomo = window.Alpine.store('pomoState') as { isBreathing?: boolean } | undefined;
+                            if (!pomo?.isBreathing) return;
+                            (this.$refs.proceed as HTMLElement | undefined)?.focus();
+                        });
                     } else {
                         const target = this.returnFocus;
                         const handedOff = this.handoffFocus;
