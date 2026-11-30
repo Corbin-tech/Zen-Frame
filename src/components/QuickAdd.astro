@@ -79,7 +79,8 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                             <button
                                 type="button"
                                 x-on:click="removeChip(chip)"
-                                x-bind:aria-label="`Remove ${chip.label}`"
+                                x-bind:aria-label="`Keep ${chip.label} as text`"
+                                title="Keep as text instead"
                                 class="inline-flex items-center justify-center w-5 h-5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 dark:hover:text-gray-300 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 transition-colors"
                             >
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -95,7 +96,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             <div x-show="mode === 'task'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label for="quick-add-cluster" class={fieldLabel}>Cluster</label>
-                    <select id="quick-add-cluster" name="quick-add-cluster" x-model="parentId" class={field}>
+                    <select id="quick-add-cluster" name="quick-add-cluster" x-model="parentId" x-on:change="clusterPicked = true" class={field}>
                         <option value="">No cluster</option>
                         <template x-for="cluster in $store.todos.clusters" :key="cluster.id">
                             <option x-bind:value="cluster.id" x-text="cluster.todo" x-bind:selected="cluster.id === parentId"></option>
@@ -170,7 +171,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
     import { setScrollLock } from '../lib/scrollLock';
     import { parseQuickAdd } from '../lib/quickAddParse';
     import { toDateKey } from '../lib/dates';
-    import { chipLabelFor, resolveClusterByName, withoutMatch } from '../lib/taskFilters';
+    import { chipLabelFor, resolveClusterByName } from '../lib/taskFilters';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('quickAdd', () => ({
@@ -179,7 +180,9 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             mode: 'task',
             name: '',
             hint: '',
+            ignoredTokens: [],
             parentId: '',
+            clusterPicked: false,
             dueDate: '',
             startNow: false,
             color: '',
@@ -188,7 +191,23 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             toastTimer: null,
 
             get parsed() {
-                return parseQuickAdd(this.name, toDateKey());
+                const todayKey = toDateKey();
+                if (!this.ignoredTokens.length) return parseQuickAdd(this.name, todayKey);
+                let masked = this.name;
+                const placeholders = [];
+                for (const raw of this.ignoredTokens) {
+                    const index = masked.indexOf(raw);
+                    if (index === -1) continue;
+                    const token = `\uE000${placeholders.length}\uE000`;
+                    placeholders.push({ token, raw });
+                    masked = masked.slice(0, index) + token + masked.slice(index + raw.length);
+                }
+                const result = parseQuickAdd(masked, todayKey);
+                let title = result.title;
+                for (const { token, raw } of placeholders) {
+                    title = title.replace(token, raw);
+                }
+                return { ...result, title };
             },
 
             get chips() {
@@ -203,7 +222,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             },
 
             removeChip(chip) {
-                this.name = withoutMatch(this.parsed, chip);
+                this.ignoredTokens = [...this.ignoredTokens, chip.raw];
                 this.$refs.name.focus();
             },
 
@@ -211,7 +230,9 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                 this.mode = detail.mode === 'cluster' ? 'cluster' : 'task';
                 this.name = detail.text ?? '';
                 this.hint = '';
+                this.ignoredTokens = [];
                 this.parentId = detail.parentId ?? '';
+                this.clusterPicked = Boolean(detail.parentId);
                 this.dueDate = '';
                 this.startNow = false;
                 this.color = this.$store.todos.nextClusterColor();
@@ -263,13 +284,20 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                     }
                     this.hint = '';
                     let title = parsed.title;
-                    if (parsed.clusterName) {
-                        const cluster = resolveClusterByName(todos.clusters, parsed.clusterName);
-                        if (cluster && !effectiveParentId) effectiveParentId = cluster.id;
-                        else if (!cluster) {
-                            const tag = parsed.matches.find(match => match.kind === 'cluster');
-                            title = [parsed.title, tag ? tag.raw : `#${parsed.clusterName}`].filter(Boolean).join(' ');
+                    const restoredTags = [];
+                    let assignedFromTag = false;
+                    for (const match of parsed.matches) {
+                        if (match.kind !== 'cluster') continue;
+                        const cluster = resolveClusterByName(todos.clusters, String(match.value));
+                        if (cluster && !this.clusterPicked && !effectiveParentId && !assignedFromTag) {
+                            effectiveParentId = cluster.id;
+                            assignedFromTag = true;
+                        } else if (!cluster) {
+                            restoredTags.push(match.raw);
                         }
+                    }
+                    if (restoredTags.length) {
+                        title = [parsed.title, ...restoredTags].filter(Boolean).join(' ');
                     }
                     const fields = {
                         parentId: effectiveParentId,

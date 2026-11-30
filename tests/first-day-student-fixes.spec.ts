@@ -132,4 +132,32 @@ test('global New dialog parses task shorthand and shows preview chips', async ({
     dueDate: '2026-12-01',
     estimateMinutes: 30,
   });
+
+  // Dismissing a shorthand chip keeps the token literal in the title
+  await page.keyboard.press('n');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Task name').fill('Prepare for SAT');
+  await dialog.getByRole('button', { name: /Keep .* as text/ }).click();
+  await dialog.getByRole('button', { name: 'Add task', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.clock.fastForward(300);
+
+  // Explicit "No cluster" selection is not overridden by a cluster tag, and multiple unmatched tags stay in the title
+  await page.keyboard.press('n');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Task name').fill('Review #"CS 101" #unmatched1 #unmatched2');
+  await dialog.getByLabel('Cluster', { exact: true }).selectOption('cluster-cs');
+  await dialog.getByLabel('Cluster', { exact: true }).selectOption('');
+  await dialog.getByRole('button', { name: 'Add task', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.clock.fastForward(300);
+
+  const allSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('todos') || '[]'));
+  const satTask = allSaved.find((item: { todo: string }) => item.todo === 'Prepare for SAT');
+  expect(satTask).toMatchObject({ todo: 'Prepare for SAT', dueDate: null });
+  const noClusterTask = allSaved.find((item: { todo: string }) => item.todo.startsWith('Review'));
+  expect(noClusterTask).toMatchObject({
+    todo: 'Review #unmatched1 #unmatched2',
+    parentId: null,
+  });
 });
