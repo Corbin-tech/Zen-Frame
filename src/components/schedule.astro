@@ -232,6 +232,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 class="absolute z-10 rounded-lg cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-pan-y transition-shadow"
                                 x-bind:class="{ 'opacity-60': block.completed, 'z-30 shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
                                 x-bind:style="block.style"
+                                x-on:pointerdown.stop="if ($event.pointerType !== 'touch') startMove($event, block)"
                                 role="button"
                                 tabindex="0"
                                 x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter or Space to edit.`"
