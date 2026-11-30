@@ -47,6 +47,16 @@ test('an empty backup clears app data without touching unrelated keys', () => {
   expect(localStorage.getItem('unrelated')).toBe('keep');
 });
 
+test('exported backups omit null scheduled entries ignored at load', () => {
+  const valid = { id: 'b1', taskId: 't1', date: '2026-03-02', startTimeMinutes: 540, endTimeMinutes: 600 };
+  localStorage.setItem('scheduledItems', JSON.stringify([null, valid]));
+
+  const backup = exportBackup();
+
+  expect(importBackup(backup)).toEqual({ ok: true, count: 1 });
+  expect(JSON.parse(localStorage.getItem('scheduledItems')!)).toEqual([valid]);
+});
+
 test('invalid backups leave existing data untouched', () => {
   localStorage.setItem('goals', '[]');
   for (const raw of ['{', '{}', JSON.stringify({ app: 'zen-frame', version: 2, data: {} }),

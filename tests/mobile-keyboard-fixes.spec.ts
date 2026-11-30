@@ -203,15 +203,15 @@ test('Tasks keyboard flows preserve focus and Ctrl+Z triggers Undo', async ({ pa
   await expect(page.locator('[role="status"]', { hasText: /Marked Reserve large moving van done/ })).toHaveCount(1);
 });
 
-test('Skip link jumps to #main-content and global timer pill announces remaining time', async ({ page }) => {
+test('Skip link jumps to #workspace-content and global timer pill announces remaining time', async ({ page }) => {
   await page.goto('/');
 
   const skipLink = page.getByRole('link', { name: 'Skip to main content' });
-  await expect(skipLink).toHaveAttribute('href', '#main-content');
+  await expect(skipLink).toHaveAttribute('href', '#workspace-content');
   await skipLink.focus();
   await expect(skipLink).toBeVisible();
   await skipLink.press('Enter');
-  await expect(page.locator('#main-content')).toBeFocused();
+  await expect(page.locator('#workspace-content')).toBeFocused();
 
   // Start the timer and check the global pill's accessible name on another tab
   await page.locator('[data-area="focus"]').click();

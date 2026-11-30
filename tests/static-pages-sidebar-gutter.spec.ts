@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-for (const path of ['/principles', '/roadmap']) {
+for (const path of ['/principles', '/roadmap', '/privacy', '/terms', '/accessibility', '/404']) {
   test(`${path} has no sidebar gutter and skips workspace stores with sidebar nav`, async ({ page }) => {
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) return;

@@ -177,7 +177,8 @@ for (const path of ["load", "import"]) {
       repeat: "daily"
     };
     expect(read("scheduledItems", [
-      null, 1, "x", [], {},
+      // Imports reject null entries outright; direct storage loads still drop them.
+      ...(path === "import" ? [] : [null]), 1, "x", [], {},
       { id: "", taskId: "t1", date: "2026-03-02", startTimeMinutes: 540, endTimeMinutes: 600 },
       { id: "missing-task", date: "2026-03-02", startTimeMinutes: 540, endTimeMinutes: 600 },
       { id: "bad-date", taskId: "t1", date: "not-a-date", startTimeMinutes: 540, endTimeMinutes: 600 },
@@ -223,8 +224,13 @@ test("import: a non-object checkIns backup is rejected", () => {
     .toEqual({ ok: false, error: 'Invalid "checkIns" data in backup.' });
 });
 
-test("import: crafted backup with null scheduledItems does not persist null entries", () => {
-  const result = importBackup(JSON.stringify({ app: "zen-frame", version: 1, data: { scheduledItems: [null] } }));
-  expect(result).toEqual({ ok: true, count: 1 });
-  expect(JSON.parse(localStorage.getItem("scheduledItems")!)).toEqual([]);
+test("import: crafted backup with null scheduledItems is rejected before restore", () => {
+  localStorage.setItem("todos", '[{"id":"existing"}]');
+  const valid = { id: "b1", taskId: "t1", date: "2026-03-02", startTimeMinutes: 540, endTimeMinutes: 600 };
+  for (const scheduledItems of [[null], [valid, null]]) {
+    expect(importBackup(JSON.stringify({ app: "zen-frame", version: 1, data: { scheduledItems } })))
+      .toEqual({ ok: false, error: 'Invalid "scheduledItems" data in backup.' });
+    expect(localStorage.getItem("todos")).toBe('[{"id":"existing"}]');
+    expect(localStorage.getItem("scheduledItems")).toBe(null);
+  }
 });

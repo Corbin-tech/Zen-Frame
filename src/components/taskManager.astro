@@ -703,7 +703,8 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         },
 
         focusManagerFallback(root) {
-            const scope = root instanceof Element ? root : document.getElementById('main-content');
+            const workspaceRoot = document.getElementById('workspace-content') ?? document.getElementById('main-content');
+            const scope = root instanceof Element ? root : workspaceRoot;
             const fallback = scope
                 ? Array.from(scope.querySelectorAll('input:not([disabled]):not([type="hidden"]), button:not([disabled])'))
                     .find(node => this.isVisible(node))
@@ -712,7 +713,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                 fallback.focus();
                 return;
             }
-            document.getElementById('main-content')?.focus();
+            workspaceRoot?.focus();
         },
 
         // Complete/reopen a task without dropping focus to body when the row moves between sections
