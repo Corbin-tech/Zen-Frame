@@ -1,0 +1,70 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EnsoMark from '../components/EnsoMark.astro';
+import DarkModeToggle from '../components/darkModeToggle.astro';
+---
+
+<Layout
+	title="Page not found — Zen Frame"
+	workspace={false}
+	description="The page you were looking for could not be found."
+	noindex={true}
+	skipTarget="page-content"
+>
+	<div class="mx-auto max-w-3xl pt-4 sm:pt-8">
+		<header class="flex items-center justify-between gap-4 border-b border-gray-200/80 pb-4 dark:border-white/10">
+			<a
+				href="/"
+				class="touch-target inline-flex items-center gap-2.5 rounded-lg text-gray-900 transition-opacity hover:opacity-80 dark:text-gray-50"
+			>
+				<EnsoMark class="h-6 w-6 shrink-0" />
+				<span class="text-base font-medium tracking-tight">Zen Frame</span>
+			</a>
+
+			<div class="flex items-center gap-2">
+				<DarkModeToggle />
+				<a href="/" class="btn-secondary touch-target">
+					<span>Open app</span>
+					<span aria-hidden="true">&rarr;</span>
+				</a>
+			</div>
+		</header>
+
+		<article id="page-content" tabindex="-1" class="mx-auto max-w-2xl py-16 sm:py-24 focus:outline-none">
+			<section aria-labelledby="not-found-heading" class="panel relative isolate overflow-hidden p-8 sm:p-12">
+				<div class="ripples text-teal-700 dark:text-teal-300" aria-hidden="true"></div>
+				<div class="relative space-y-5">
+					<p class="eyebrow">404</p>
+					<h1
+						id="not-found-heading"
+						class="editorial font-normal text-3xl leading-tight tracking-tight text-gray-900 sm:text-5xl dark:text-gray-50"
+					>
+						This page isn&rsquo;t here.
+					</h1>
+					<p class="max-w-lg text-base leading-relaxed text-gray-700 sm:text-lg dark:text-gray-300">
+						The link may have moved, or the address might have a typo. Your tasks and notes are still safe in your
+						browser.
+					</p>
+					<div class="flex flex-wrap items-center gap-4 pt-2">
+						<a href="/" class="btn-primary touch-target">
+							<span>Return to Zen Frame</span>
+							<span aria-hidden="true">&rarr;</span>
+						</a>
+						<a
+							href="/principles"
+							class="touch-target inline-flex items-center text-sm font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-4 transition-colors hover:text-teal-800 dark:text-teal-300 dark:decoration-teal-300/40 dark:hover:text-teal-200"
+						>
+							Calm design principles
+						</a>
+						<a
+							href="/roadmap"
+							class="touch-target inline-flex items-center text-sm font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-4 transition-colors hover:text-teal-800 dark:text-teal-300 dark:decoration-teal-300/40 dark:hover:text-teal-200"
+						>
+							Roadmap
+						</a>
+					</div>
+				</div>
+			</section>
+		</article>
+	</div>
+</Layout>
