@@ -20,7 +20,8 @@ test('canonical, OG tags, and noindex are emitted correctly across pages', async
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   }
 
-  await page.goto('/404');
+  const notFoundRes = await page.goto('/this-page-does-not-exist');
+  expect(notFoundRes?.status()).toBe(404);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
@@ -28,7 +29,8 @@ test('canonical, OG tags, and noindex are emitted correctly across pages', async
   await expect(page.getByRole('link', { name: /Return to Zen Frame/ })).toHaveAttribute('href', '/');
 });
 
-test('skip-to-content link moves focus past navigation on workspace and static pages', async ({ page }) => {
+test('skip-to-content link moves focus past navigation without hiding workspace heading', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
   await page.goto('/');
   await page.keyboard.press('Tab');
   const skipLink = page.getByRole('link', { name: 'Skip to main content' });
@@ -36,6 +38,13 @@ test('skip-to-content link moves focus past navigation on workspace and static p
   await expect(skipLink).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('#workspace-content')).toBeFocused();
+  const clearance = await page.evaluate(() => {
+    const header = document.querySelector('main header');
+    const content = document.getElementById('workspace-content');
+    if (!header || !content) return -1;
+    return content.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+  });
+  expect(clearance).toBeGreaterThanOrEqual(0);
 
   await page.goto('/privacy');
   await page.keyboard.press('Tab');
