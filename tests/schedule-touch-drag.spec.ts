@@ -133,6 +133,24 @@ test('touch-dragging a short block colored edge moves it instead of scrolling', 
   await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBe(112);
 });
 
+test('a swipe inside a short block checkbox hit area still scrolls the timeline', async ({ page }) => {
+  await openScheduleWithBlock(page, 630);
+  const block = page.getByRole('button', { name: /^Review project brief, / });
+  const checkbox = block.getByRole('checkbox');
+  await expect(checkbox).toBeVisible();
+  const scroller = page.locator('[x-ref="scroller"]').last();
+  const initialScrollTop = await scroller.evaluate(element => element.scrollTop);
+  const blockBox = await block.boundingBox();
+  const checkboxBox = await checkbox.boundingBox();
+  if (!blockBox || !checkboxBox) throw new Error('block or checkbox has no box');
+
+  const start = { x: checkboxBox.x + checkboxBox.width / 2, y: blockBox.y + blockBox.height - 12 };
+  await touchDrag(page, start, { x: start.x, y: start.y + 40 });
+
+  await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBeLessThan(initialScrollTop);
+  await expect.poll(() => savedBlock(page)).toMatchObject({ startTimeMinutes: 600, endTimeMinutes: 630 });
+});
+
 test('a swipe starting in the checkbox hit area still scrolls the timeline', async ({ page }) => {
   await openScheduleWithBlock(page);
   const block = page.getByRole('button', { name: /^Review project brief, / });
