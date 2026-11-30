@@ -167,13 +167,15 @@ test('another overlay opening while breathing cancels it without starting the ti
   });
 
   await page.goto('/');
+  await page.waitForFunction(() => (window as any).Alpine?.store('pomoState'));
   const startBtn = page.locator('[data-pomo-timer="pomodoro"]').getByRole('button', { name: 'Start', exact: true });
-  await startBtn.click();
   const breathing = page.getByRole('dialog', { name: /Breathe/ });
-  await expect(breathing).toBeVisible();
 
-  // Another overlay opens the way overlays signal it (overlay-opened)
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('open-settings')));
+  // Hand off after breathing starts but before either overlay's focus settle tick.
+  await startBtn.evaluate((button) => {
+    button.click();
+    requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('open-settings')));
+  });
 
   await expect(breathing).toBeHidden();
   // The timer did not start while breathing was cancelled
