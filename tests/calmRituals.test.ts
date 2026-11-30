@@ -35,7 +35,7 @@ function setupEnv() {
   return { storage, dispatched };
 }
 
-describe("goalsStore check-in prompts, Weekly Big 3, and recap helpers", () => {
+describe("goalsStore check-in prompts and Weekly Big 3", () => {
   test("hydrates legacy check-ins and persists connection, recharge, mindful prompt, and weekly intentions", () => {
     const { storage } = setupEnv();
     storage.setItem("checkIns", JSON.stringify({
@@ -68,22 +68,6 @@ describe("goalsStore check-in prompts, Weekly Big 3, and recap helpers", () => {
     expect(saved.mindfulAnswer).toBe("Let go of perfectionism");
     expect(saved.weeklyIntentions).toHaveLength(2);
     expect(saved.weeklyIntentions[0].goalId).toBe(goalId);
-  });
-
-  test("filters wins and reached goals by date range for recaps", () => {
-    setupEnv();
-    const store = initGoalsStore();
-    store.init();
-
-    store.addWin("Finished lab", { date: "2026-11-05" });
-    store.addWin("Outside range", { date: "2026-10-30" });
-    const g1 = store.addGoal("Run 5k");
-    store.updateGoal(g1, { done: true, reachedAt: "2026-11-12T15:00:00.000Z" });
-    const g2 = store.addGoal("Older goal");
-    store.updateGoal(g2, { done: true, reachedAt: "2026-10-10T15:00:00.000Z" });
-
-    expect(store.winsInRange("2026-11-01", "2026-11-30")).toHaveLength(1);
-    expect(store.reachedGoalsInRange("2026-11-01", "2026-11-30").map(g => g.title)).toEqual(["Run 5k"]);
   });
 });
 

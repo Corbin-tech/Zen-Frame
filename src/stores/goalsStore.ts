@@ -321,18 +321,6 @@ export function initGoalsStore() {
       return this.sortedWins.filter(win => win.date >= weekStart && win.date < end);
     },
 
-    winsInRange(from: string, to: string): Win[] {
-      return this.sortedWins.filter(win => win.date >= from && win.date <= to);
-    },
-
-    reachedGoalsInRange(from: string, to: string): Goal[] {
-      return this.goals.filter(goal => {
-        if (!goal.done || !goal.reachedAt) return false;
-        const day = toDateKey(new Date(goal.reachedAt));
-        return day >= from && day <= to;
-      });
-    },
-
     todayWins(todayKey: string = toDateKey()): Win[] {
       return this.sortedWins.filter(win => win.date === todayKey);
     },
