@@ -518,6 +518,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
     import { DAY_START, DAY_END, HOUR_HEIGHT, SLOT_MINUTES } from '../lib/timeline';
     import { windowsOn } from '../lib/autoPlan';
     import { trapFocus } from '../lib/focusTrap';
+    import { setScrollLock } from '../lib/scrollLock';
 
     const DEFAULT_LENGTH = 60;
     const DRAG_THRESHOLD_PX = 4;
@@ -981,6 +982,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 this.repeatDays = item?.repeat ? [...item.repeat.weekdays] : [dates.fromDateKey(this.selectedDate).getDay()];
                 this.repeatUntil = item?.repeat?.until ?? '';
                 this.showModal = true;
+                setScrollLock('schedule', true);
                 this.$nextTick(() => (!item && !taskId ? this.$refs.search : this.$refs.closeModal).focus());
             },
 
@@ -1000,7 +1002,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
 
             closeModal(restoreFocus = true) {
                 const opener = this.opener;
-                this.showModal = false; // editingItemId stays until the next open, so the editor doesn't change while it fades out
+                this.showModal = false;
+                setScrollLock('schedule', false); // editingItemId stays until the next open, so the editor doesn't change while it fades out
                 this.opener = null;
                 if (!restoreFocus) return;
                 this.$nextTick(() => (opener?.isConnected && opener.focus ? opener : this.$refs.scroller).focus());

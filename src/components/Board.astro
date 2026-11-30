@@ -240,7 +240,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                             <!-- Quick edit: due date and cluster -->
                             <div x-show="mode === 'details'" x-cloak class="px-4 pb-3">
                                 <div class="pl-7 grid grid-cols-2 gap-2">
-                                    <label class="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
                                         Due
                                         <input
                                             type="date"
@@ -250,7 +250,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                                             x-on:change="$store.todos.setDueDate(task.id, $event.target.value)"
                                         />
                                     </label>
-                                    <label class="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
                                         Cluster
                                         <select name="board-task-cluster" class={`${field} mt-0.5 block w-full`} x-on:change="$store.todos.updateTask(task.id, { parentId: $event.target.value || null })">
                                             <option value="" x-bind:selected="!task.parentId">No cluster</option>

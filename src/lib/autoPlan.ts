@@ -44,9 +44,11 @@ const roundUp = (minutes: number) => Math.ceil(minutes / SLOT_MINUTES) * SLOT_MI
 
 // Availability on a day, merged where windows overlap
 export function windowsOn(availability: AvailabilityWindow[], dateKey: string): Range[] {
+  if (!Array.isArray(availability)) return [];
   const weekday = fromDateKey(dateKey).getDay();
   const ranges = availability
-    .filter(window => window.weekdays.includes(weekday) && window.end > window.start)
+    .filter(window => window && Array.isArray(window.weekdays) && window.weekdays.includes(weekday)
+      && typeof window.start === "number" && typeof window.end === "number" && window.end > window.start)
     .map(({ start, end }) => ({ start, end }))
     .sort((a, b) => a.start - b.start);
   return ranges.reduce<Range[]>((merged, range) => {

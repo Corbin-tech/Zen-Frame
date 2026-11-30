@@ -107,8 +107,9 @@ export function saveString(key: string, value: string): boolean {
   }
 }
 
-export function exportBackup(): string {
+export function exportBackupWithReport(): { json: string; skipped: BackupKey[] } {
   const data: Record<string, unknown> = {};
+  const skipped: BackupKey[] = [];
   for (const key of BACKUP_KEYS) {
     const raw = localStorage.getItem(key);
     if (raw === null) continue;
@@ -118,16 +119,22 @@ export function exportBackup(): string {
       try {
         data[key] = JSON.parse(raw);
       } catch {
-        // Skip corrupted entries
+        skipped.push(key);
       }
     }
   }
-  return JSON.stringify({
+  const payload: Record<string, unknown> = {
     app: "zen-frame",
     version: 1,
     exportedAt: new Date().toISOString(),
     data
-  }, null, 2);
+  };
+  if (skipped.length) payload.skippedKeys = skipped;
+  return { json: JSON.stringify(payload, null, 2), skipped };
+}
+
+export function exportBackup(): string {
+  return exportBackupWithReport().json;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -165,12 +172,19 @@ export function importBackup(raw: string): { ok: boolean; error?: string; count?
     entries.push([key, normalizeStoredData(key, value)]);
   }
 
+  // Keys that were corrupted and omitted during export should not be deleted on re-import
+  const preservedKeys = new Set<string>(
+    Array.isArray(parsed.skippedKeys)
+      ? parsed.skippedKeys.filter((key): key is string => typeof key === "string")
+      : []
+  );
+
   // Keep the current values so a write that fails partway can be rolled back
   const previous = BACKUP_KEYS.map(key => [key, localStorage.getItem(key)] as const);
   const restoredKeys = new Set(entries.map(([key]) => key));
   try {
     for (const key of BACKUP_KEYS) {
-      if (!restoredKeys.has(key)) localStorage.removeItem(key);
+      if (!restoredKeys.has(key) && !preservedKeys.has(key)) localStorage.removeItem(key);
     }
     for (const [key, value] of entries) {
       localStorage.setItem(key, STRING_KEYS.has(key) ? value as string : JSON.stringify(value));

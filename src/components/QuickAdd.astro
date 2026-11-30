@@ -143,6 +143,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
 
 <script>
     import { trapFocus } from '../lib/focusTrap';
+    import { setScrollLock } from '../lib/scrollLock';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('quickAdd', () => ({
@@ -169,11 +170,13 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                 window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
                 this.opener = opened.opener || document.activeElement;
                 this.open = true;
+                setScrollLock('quick-add', true);
                 this.$nextTick(() => this.$refs.name.focus());
             },
 
             close(restoreFocus = true) {
                 this.open = false;
+                setScrollLock('quick-add', false);
                 const opener = this.opener;
                 this.opener = null;
                 if (restoreFocus && opener?.isConnected && opener.focus) this.$nextTick(() => opener.focus());

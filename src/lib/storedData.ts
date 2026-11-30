@@ -136,25 +136,34 @@ function cleanScheduledItem(item: Record<string, unknown>): ScheduledItem | null
   return cleaned;
 }
 
+function uniqueById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter(item => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
 export function normalizeStoredData(key: string, value: unknown): unknown {
   switch (key) {
     case "todos":
-      return Array.isArray(value) ? value.filter(isObject).map(item => {
+      return Array.isArray(value) ? uniqueById(value.filter(isObject).map(item => {
         const todo = normalizeLoadedTodo(item as unknown as Todo);
         if (todo && !isTimestamp(todo.zenDeferredStart)) delete todo.zenDeferredStart;
         return todo;
-      }).filter((todo): todo is Todo => todo !== null) : [];
+      }).filter((todo): todo is Todo => todo !== null)) : [];
     case "notes":
       return Array.isArray(value)
-        ? value.filter(isObject).map(cleanNote).filter((note): note is Record<string, unknown> => note !== null)
+        ? uniqueById(value.filter(isObject).map(cleanNote).filter((note): note is Record<string, unknown> & { id: string } => note !== null))
         : [];
     case "skippedClusters":
       return Array.isArray(value)
-        ? value.filter((id): id is string => typeof id === "string" && id !== "")
+        ? [...new Set(value.filter((id): id is string => typeof id === "string" && id !== ""))]
         : [];
     case "scheduledItems":
       return Array.isArray(value)
-        ? value.filter(isObject).map(cleanScheduledItem).filter((item): item is ScheduledItem => item !== null)
+        ? uniqueById(value.filter(isObject).map(cleanScheduledItem).filter((item): item is ScheduledItem => item !== null))
         : [];
     case "history":
       return Array.isArray(value)
@@ -162,8 +171,9 @@ export function normalizeStoredData(key: string, value: unknown): unknown {
         ? value.filter(item => isObject(item) && typeof item.taskId === "string" && item.taskId !== "" && isTimestamp(item.at))
         : [];
     case "goals":
-      return Array.isArray(value) ? value.filter(item => isObject(item) && typeof item.id === "string" && item.id !== "" && typeof item.title === "string").map(goal => ({
+      return Array.isArray(value) ? uniqueById(value.filter(item => isObject(item) && typeof item.id === "string" && item.id !== "" && typeof item.title === "string").map(goal => ({
         ...goal,
+        id: goal.id as string,
         why: typeof goal.why === "string" ? goal.why : "",
         obstaclePlan: typeof goal.obstaclePlan === "string" ? goal.obstaclePlan : "",
         celebration: typeof goal.celebration === "string" ? goal.celebration : "",
@@ -173,11 +183,11 @@ export function normalizeStoredData(key: string, value: unknown): unknown {
         done: goal.done === true,
         reachedAt: isTimestamp(goal.reachedAt) ? goal.reachedAt : null,
         createdAt: isTimestamp(goal.createdAt) ? goal.createdAt : new Date().toISOString()
-      })) : [];
+      }))) : [];
     case "wins":
-      return Array.isArray(value) ? value.filter(win => isObject(win)
-        && typeof win.id === "string" && typeof win.date === "string"
-        && typeof win.text === "string" && win.text.trim() !== "").map(cleanWin) : [];
+      return Array.isArray(value) ? uniqueById(value.filter(win => isObject(win)
+        && typeof win.id === "string" && win.id !== "" && typeof win.date === "string"
+        && typeof win.text === "string" && win.text.trim() !== "").map(cleanWin) as Array<Record<string, unknown> & { id: string }>) : [];
     case "checkIns": {
       if (!isObject(value)) return {};
       const cleaned: Record<string, Record<string, unknown>> = {};
@@ -208,9 +218,8 @@ export function normalizeStoredData(key: string, value: unknown): unknown {
       return {
         ...planning,
         availability: Array.isArray(planning.availability)
-          ? planning.availability.filter(isObject).map(cleanAvailabilityWindow)
-            .filter((window): window is Record<string, unknown> => window !== null)
-            .filter((window, index, windows) => windows.findIndex(other => other.id === window.id) === index)
+          ? uniqueById(planning.availability.filter(isObject).map(cleanAvailabilityWindow)
+            .filter((window): window is Record<string, unknown> & { id: string } => window !== null))
           : [],
         duration: typeof planning.duration === "number" && Number.isFinite(planning.duration) && planning.duration > 0 && planning.duration <= 1440
           ? planning.duration : 45,

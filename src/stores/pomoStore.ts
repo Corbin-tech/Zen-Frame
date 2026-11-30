@@ -166,6 +166,7 @@ export function initPomoStore() {
     breathingUndoTitle: null as string | null,
     endsAt: null as number | null,
     timer: null as ReturnType<typeof setInterval> | null,
+    deadlineTimer: null as ReturnType<typeof setTimeout> | null,
     sessions: [] as FocusSession[], // Finished focus sessions: { completedAt, minutes }
     undoSnapshot: null as PomoSnapshot | null,
     undoTimer: null as ReturnType<typeof setTimeout> | null,
@@ -194,6 +195,12 @@ export function initPomoStore() {
         if (running.endsAt <= Date.now()) this.completeTimer(running.endsAt, false);
         else this.runTimer(running.endsAt);
       }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || !this.isRunning || this.endsAt === null) return;
+        const remaining = Math.ceil((this.endsAt - Date.now()) / 1000);
+        this.timeLeft = Math.max(0, Math.min(this.totalTime, remaining));
+        if (this.timeLeft === 0) this.completeTimer(this.endsAt);
+      });
 
       // Space starts or pauses the timer only while a timer is on screen (the Timer view, or the
       // ring in Next step, where it starts focus on the shown task), unless the user is typing,
@@ -420,6 +427,14 @@ export function initPomoStore() {
 
     runTimer(endsAt: number): void {
       // Keep the same deadline across reloads and throttled background ticks.
+      if (this.timer !== null) {
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+      if (this.deadlineTimer !== null) {
+        clearTimeout(this.deadlineTimer);
+        this.deadlineTimer = null;
+      }
       const tick = () => {
         const remaining = Math.ceil((endsAt - Date.now()) / 1000);
         this.timeLeft = Math.max(0, Math.min(this.totalTime, remaining));
@@ -428,6 +443,7 @@ export function initPomoStore() {
       this.isRunning = true;
       this.endsAt = endsAt;
       this.timer = setInterval(tick, 1000);
+      this.deadlineTimer = setTimeout(tick, Math.max(0, endsAt - Date.now()));
       tick();
     },
 
@@ -442,6 +458,10 @@ export function initPomoStore() {
       if (this.timer !== null) {
         clearInterval(this.timer);
         this.timer = null;
+      }
+      if (this.deadlineTimer !== null) {
+        clearTimeout(this.deadlineTimer);
+        this.deadlineTimer = null;
       }
       saveRunningTimer(null);
     },
@@ -520,6 +540,24 @@ export function initPomoStore() {
 
     // Start or resume a focus session, leaving a break if one is set
     startFocus(taskId?: string): void {
+      if (this.isBreathing) {
+        const currentId = this.focusTask?.id ?? this.selectedTaskId ?? "";
+        if (taskId === undefined || taskId === currentId) return;
+        const originalRestore = this.breathingRestore;
+        const originalUndoTitle = this.breathingUndoTitle;
+        this.stopTimer();
+        this.focusTask = undefined;
+        this.selectedTaskId = taskId;
+        this.saveState();
+        this.startTimer();
+        if (this.isBreathing) {
+          this.breathingRestore = originalRestore;
+          this.breathingUndoTitle = originalUndoTitle;
+        } else if (originalRestore && originalUndoTitle) {
+          this.offerUndo(originalUndoTitle, originalRestore);
+        }
+        return;
+      }
       const before: PomoSnapshot = {
         selectedTaskId: this.selectedTaskId,
         focusTask: this.focusTask,

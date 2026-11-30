@@ -33,7 +33,7 @@ const bridgePosts = Array.from({ length: 19 }, (_, i) => {
 });
 ---
 
-<svg class="engraved-landscape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" aria-hidden="true" focusable="false">
+<svg class="engraved-landscape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <defs>
     <pattern id="footer-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
       <path d="M0 0V5" stroke="currentColor" stroke-width="0.7" opacity="0.45" />
@@ -110,12 +110,9 @@ const bridgePosts = Array.from({ length: 19 }, (_, i) => {
   /* Local fills override Layout's global SVG defaults. */
   .engraved-landscape {
     display: block;
-    position: relative;
-    left: 50%;
     width: 100%;
-    min-width: 42rem;
+    max-width: 100%;
     height: auto;
-    transform: translateX(-50%);
     color: #173f3a;
     fill: none;
     stroke: none;
@@ -127,9 +124,10 @@ const bridgePosts = Array.from({ length: 19 }, (_, i) => {
   :global(.dark) .landscape-ground { fill: #10221f; }
   :global(.dark) .landscape-sun { opacity: 0.35; }
   :global(.dark) .sun-lines { stroke: #e2c382; }
-  /* On phones, bring the framing trees inward rather than shrinking the engraving
-     to unreadable lines. The SVG's full height always stays visible. */
+  /* On phones, keep a comfortable height with preserveAspectRatio="xMidYMid slice"
+     and bring the framing trees inward so the SVG never overflows horizontally. */
   @media (max-width: 639px) {
+    .engraved-landscape { height: 10rem; }
     .pine-left { transform: translateX(240px); }
     .pine-right { transform: translateX(-200px); }
   }

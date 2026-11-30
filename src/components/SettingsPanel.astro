@@ -709,9 +709,10 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 </div>
 
 <script>
-    import { exportBackup, importBackup } from '../lib/storage';
+    import { exportBackupWithReport, importBackup } from '../lib/storage';
     import { toDateKey } from '../lib/dates';
     import { focusableElements, trapFocus } from '../lib/focusTrap';
+    import { setScrollLock } from '../lib/scrollLock';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('settingsPanel', () => ({
@@ -725,6 +726,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     this.returnFocus = (opened.opener || document.activeElement) as HTMLElement | null;
                 }
                 this.open = true;
+                setScrollLock('settings', true);
                 const section = event.detail?.section;
                 const target = section && /^[a-z0-9-]+$/i.test(section)
                     ? this.$el.querySelector<HTMLElement>(`[data-settings-section='${section}']`)
@@ -747,6 +749,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 
             close(restoreFocus = true) {
                 this.open = false;
+                setScrollLock('settings', false);
                 if (restoreFocus && this.returnFocus?.isConnected) this.returnFocus.focus();
                 this.returnFocus = null;
             },
@@ -764,13 +767,17 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                 this.error = '';
                 // Store writes wait out a 250ms beat; land them first so nothing recent is missing
                 (window.Alpine.store('todos') as { writeTodos?: () => void } | undefined)?.writeTodos?.();
-                const blob = new Blob([exportBackup()], { type: 'application/json' });
+                const { json, skipped } = exportBackupWithReport();
+                const blob = new Blob([json], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
                 link.download = `zen-frame-backup-${toDateKey()}.json`;
                 link.click();
                 URL.revokeObjectURL(url);
+                if (skipped.length) {
+                    this.error = `Some unreadable data could not be included in this backup (${skipped.join(', ')}).`;
+                }
             },
 
             async restore(event) {

@@ -1,9 +1,17 @@
-const focusableSelector = 'a[href], button, input, select, textarea, [tabindex]';
+const focusableSelector = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
 
 export function focusableElements(root: HTMLElement) {
     const elements = root.matches(focusableSelector) ? [root] : [];
     elements.push(...root.querySelectorAll<HTMLElement>(focusableSelector));
-    return elements.filter(element => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length);
+    return elements.filter(element => {
+        if (element.tabIndex < 0 || element.matches(':disabled') || !element.getClientRects().length) return false;
+        if (typeof element.closest === 'function' && element.closest('[inert]')) return false;
+        if (typeof getComputedStyle === 'function' && element instanceof Element) {
+            const style = getComputedStyle(element);
+            if (style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+        }
+        return true;
+    });
 }
 
 export function trapFocus(event: KeyboardEvent, panel: HTMLElement) {

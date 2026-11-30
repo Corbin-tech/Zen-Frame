@@ -156,6 +156,7 @@ import EnsoMark from './EnsoMark.astro';
 
 <script>
     import { trapFocus } from '../lib/focusTrap';
+    import { setScrollLock } from '../lib/scrollLock';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('breathingStart', () => ({
@@ -164,6 +165,7 @@ import EnsoMark from './EnsoMark.astro';
 
             init() {
                 this.$watch('$store.pomoState.isBreathing', (active: boolean) => {
+                    setScrollLock('breathing-start', active);
                     if (active) {
                         this.handoffFocus = false;
                         const opened: { name: string; opener?: HTMLElement | null } = { name: 'breathing-start' };

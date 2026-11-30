@@ -227,7 +227,7 @@ const prompts = [
                                 ></button>
                             </template>
                         </div>
-                        <div class="flex justify-between mt-1 text-[11px] text-gray-500 dark:text-gray-400"><span>Drained</span><span>Great</span></div>
+                        <div class="flex justify-between mt-1 text-xs text-gray-500 dark:text-gray-400"><span>Drained</span><span>Great</span></div>
                     </div>
 
                     {prompts.map((prompt) => (
@@ -251,7 +251,7 @@ const prompts = [
                                             <li class="flex items-baseline gap-2">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-teal-600 dark:bg-teal-400 shrink-0 translate-y-[-1px]" aria-hidden="true"></span>
                                                 <span class="min-w-0 flex-1" x-text="win.text"></span>
-                                                <span class="shrink-0 text-[11px] text-gray-500 dark:text-gray-400" x-text="$dates.formatDate(win.date, { weekday: 'short' })"></span>
+                                                <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400" x-text="$dates.formatDate(win.date, { weekday: 'short' })"></span>
                                             </li>
                                         </template>
                                     </ul>
@@ -454,7 +454,7 @@ const prompts = [
                         <li class="group flex items-start justify-between gap-2 rounded-xl bg-gray-50/80 dark:bg-slate-700/30 ring-1 ring-black/5 dark:ring-white/10 px-3 py-2.5">
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm text-gray-800 dark:text-gray-100 break-words" x-text="win.text"></p>
-                                <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                                <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
                                     <span x-text="$dates.daysAgoText(win.date)"></span>
                                     <span x-show="win.goalTitle" class="text-teal-700 dark:text-teal-300" x-text="`Goal · ${win.goalTitle}`"></span>
                                 </p>
@@ -515,7 +515,7 @@ const prompts = [
                                 x-on:blur="resetDraft($el, note.text); $el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'; frozenNoteOrder = null"
                                 class="block w-full p-0 bg-transparent border-none resize-none focus:ring-0 text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap"
                             ></textarea>
-                            <div class="mt-1.5 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
+                            <div class="mt-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
                                 <span x-text="$dates.daysAgoText($dates.toDateKey(new Date(note.updatedAt)))"></span>
                                 <span class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                                     <button type="button" class={iconButton} x-on:click="$store.goals.updateNote(note.id, { pinned: !note.pinned })" x-bind:aria-label="note.pinned ? 'Unpin note' : 'Pin note'" x-bind:title="note.pinned ? 'Unpin' : 'Pin'">

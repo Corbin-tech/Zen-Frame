@@ -135,6 +135,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 <script>
     import { loadJson, loadString, saveJson } from '../lib/storage';
     import { trapFocus } from '../lib/focusTrap';
+    import { setScrollLock } from '../lib/scrollLock';
 
     const KINDS = [
         { id: 'idea', label: 'Idea', prompt: 'What would make Zen Frame better?' },
@@ -170,12 +171,14 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                 window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
                 this.returnFocus = opened.opener || document.activeElement;
                 this.isOpen = true;
+                setScrollLock('feedback', true);
                 // After the open transition has made the field visible
                 setTimeout(() => this.$refs.message.focus(), 60);
             },
 
             close(restoreFocus = true) {
                 this.isOpen = false;
+                setScrollLock('feedback', false);
                 if (restoreFocus) this.returnFocus?.focus?.();
             },
 
@@ -203,7 +206,8 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     this.includeDetails ? `--\n${this.details()}` : ''
                 ].filter(Boolean).join('\n\n');
 
-                const log = loadJson(LOG_KEY, []);
+                const rawLog = loadJson(LOG_KEY, []);
+                const log = Array.isArray(rawLog) ? rawLog : [];
                 saveJson(LOG_KEY, [...log, { subject, body, at: new Date().toISOString() }].slice(-20));
 
                 if (this.email) {

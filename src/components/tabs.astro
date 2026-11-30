@@ -185,7 +185,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
          the color and the rule across the full window width. With the sidebar on, wide screens hide it. -->
     <header
         x-bind:class="$store.settings.navLayout === 'side' && 'xl:hidden'"
-        class="sticky top-0 z-40 mb-6 py-2 [container:topbar/inline-size] before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gray-50 dark:before:bg-slate-900 before:border-b before:border-gray-900/[0.07] dark:before:border-white/[0.06]">
+        class="relative sm:sticky top-0 z-40 mb-6 py-1.5 sm:py-2 [container:topbar/inline-size] before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gray-50 dark:before:bg-slate-900 before:border-b before:border-gray-900/[0.07] dark:before:border-white/[0.06]">
         <div class="flex flex-wrap onerow:flex-nowrap onerow:-my-0.5 items-center gap-x-1.5 sm:gap-x-3 gap-y-1">
             <button type="button" x-on:click="activeTab = 'dashboard'" class="hidden sm:flex items-center gap-2 shrink-0 rounded-lg" aria-label="Zen Frame, go to the overview">
                 <span class="grid place-items-center w-8 h-8">

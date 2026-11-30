@@ -191,6 +191,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
 <script>
     import { dates } from '../lib/dates';
     import { trapFocus } from '../lib/focusTrap';
+    import { setScrollLock } from '../lib/scrollLock';
     import { DAILY_FOCUS_LIMIT } from '../stores/todoStore';
 
     const dayOf = (iso: string) => dates.toDateKey(new Date(iso));
@@ -260,11 +261,13 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
                 this.nextStepText = '';
                 this.carriedCount = 0;
                 this.open = true;
+                setScrollLock('close-day', true);
                 this.$nextTick(() => (this.$refs.closeBtn as HTMLElement | undefined)?.focus());
             },
 
             close(restoreFocus = true) {
                 this.open = false;
+                setScrollLock('close-day', false);
                 if (restoreFocus && this.returnFocus?.isConnected) this.returnFocus.focus();
                 this.returnFocus = null;
             },

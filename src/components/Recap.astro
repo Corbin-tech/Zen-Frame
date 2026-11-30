@@ -109,6 +109,7 @@ const name = data.recapName;
 <script>
     import { dates } from '../lib/dates';
     import { trapFocus } from '../lib/focusTrap';
+    import { setScrollLock } from '../lib/scrollLock';
     import { averageEnergy, formatMonth, monthRange, partOfDay, percentChange, previousMonth, summarize } from '../lib/insights';
     import site from '../data/site.json';
 
@@ -347,6 +348,7 @@ const name = data.recapName;
                 window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
                 this.returnFocus = opened.opener || document.activeElement;
                 this.isOpen = true;
+                setScrollLock('recap', true);
                 this.$nextTick(() => this.$refs.story.focus());
 
                 clearInterval(this.timer);
@@ -363,6 +365,7 @@ const name = data.recapName;
 
             close(restoreFocus = true) {
                 this.isOpen = false;
+                setScrollLock('recap', false);
                 clearInterval(this.timer);
                 if (restoreFocus) this.returnFocus?.focus?.();
             },

@@ -48,8 +48,13 @@
     const INDEX_KEY = 'quoteIndex';
 
     document.addEventListener('alpine:init', () => {
-        window.Alpine.data('zenQuote', () => ({
-            index: Number(loadString(INDEX_KEY)) % QUOTES.length || 0,
+        window.Alpine.data('zenQuote', () => {
+            const saved = Number(loadString(INDEX_KEY));
+            const initialIndex = Number.isInteger(saved)
+                ? ((saved % QUOTES.length) + QUOTES.length) % QUOTES.length
+                : 0;
+            return {
+            index: initialIndex,
             visible: true,
 
             init() {
@@ -89,6 +94,7 @@
                     });
                 }, 220);
             }
-        }));
+        };
+        });
     });
 </script>

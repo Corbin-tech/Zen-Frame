@@ -77,7 +77,11 @@ export function notify(
 
 // Keys of reminders already sent, kept for a week so weekly nudges don't repeat
 function loadSent(): Record<string, string> {
-  return loadJson<Record<string, string>>(SENT_KEY, {});
+  const raw: unknown = loadJson<unknown>(SENT_KEY, {});
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).filter(([, value]) => typeof value === "string")
+  ) as Record<string, string>;
 }
 
 function markSent(key: string, today: string): void {
@@ -115,14 +119,23 @@ export function checkReminders(Alpine: Alpine, nowDate: Date = new Date()): void
   const now = minutesNow(nowDate);
   const sent = loadSent();
 
-  // Scheduled blocks: a reminder the chosen number of minutes before each one starts
+  // Scheduled blocks: a reminder the chosen number of minutes before each one starts.
+  // Blocks just after midnight with a positive lead time have their reminder window on the previous evening.
   if (settings.notifyBlocks) {
     const lead = Number(settings.notifyBlockLead);
-    for (const item of todos.scheduledItemsOn(today)) {
-      const remindAt = item.startTimeMinutes - lead;
-      const key = `block:${item.id}:${today}`;
+    const tomorrow = addDays(today, 1);
+    const candidates: Array<{ item: any; day: string; remindAt: number }> = [
+      ...todos.scheduledItemsOn(today).map((item: any) => ({ item, day: today, remindAt: item.startTimeMinutes - lead })),
+      ...(lead > 0
+        ? todos.scheduledItemsOn(tomorrow)
+            .filter((item: any) => item.startTimeMinutes - lead < 0)
+            .map((item: any) => ({ item, day: tomorrow, remindAt: 1440 + item.startTimeMinutes - lead }))
+        : [])
+    ];
+    for (const { item, day, remindAt } of candidates) {
+      const key = `block:${item.id}:${day}`;
       // A two-minute window, so a reload just after the time still reminds once
-      if (now < remindAt || now > remindAt + 2 || sent[key] || todos.isBlockDone(item, today)) continue;
+      if (now < remindAt || now > remindAt + 2 || sent[key] || todos.isBlockDone(item, day)) continue;
       const name = todos.find(item.taskId)?.todo ?? "A block";
       notify(Alpine, "blocks", lead ? `Starting in ${lead} min` : "Starting now", `${name} at ${formatTime(item.startTimeMinutes)}`);
       markSent(key, today);
@@ -219,6 +232,13 @@ export function checkReminders(Alpine: Alpine, nowDate: Date = new Date()): void
 }
 
 export function startReminders(Alpine: Alpine): void {
-  checkReminders(Alpine);
-  setInterval(() => checkReminders(Alpine), CHECK_EVERY_MS);
+  const run = () => {
+    try {
+      checkReminders(Alpine);
+    } catch (error) {
+      console.error("Could not check reminders:", error);
+    }
+  };
+  run();
+  setInterval(run, CHECK_EVERY_MS);
 }

@@ -3,7 +3,7 @@ import { planTasks, type AvailabilityWindow } from "../lib/autoPlan";
 import { loadJson, saveJson } from "../lib/storage";
 import { dispatchToast } from "../lib/notifications";
 import type { Milestone } from "./settingsStore";
-import { blockMinutes } from "../lib/estimates";
+import { blockMinutes, cleanMinutes } from "../lib/estimates";
 import { mergeLists } from "../lib/mergeLists";
 
 export const DAILY_FOCUS_LIMIT = 3;
@@ -400,7 +400,7 @@ function createTodosStore() {
     setEstimate(taskId: string, minutes: number | null): void {
       const task = this.find(taskId);
       if (!task || task.isCluster) return;
-      task.estimateMinutes = minutes && minutes > 0 ? Math.round(minutes) : null;
+      task.estimateMinutes = cleanMinutes(minutes);
       task.updatedAt = new Date().toISOString();
       this.saveTodos();
     },
