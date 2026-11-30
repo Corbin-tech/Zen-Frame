@@ -228,7 +228,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         <!-- Scheduled blocks -->
                         <template x-for="block in blocks" :key="block.id">
                             <div
-                                class="absolute z-10 rounded-lg pl-2.5 pr-2 py-1 overflow-hidden cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-none transition-shadow"
+                                class="absolute z-10 rounded-lg pl-2.5 pr-2 py-1 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-none transition-shadow"
                                 x-bind:class="{ 'opacity-60': block.completed, 'z-30 shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
                                 x-bind:style="block.style"
                                 x-on:pointerdown.stop="startMove($event, block)"
@@ -237,7 +237,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
                                 x-on:keydown.enter="openModalFor(block.taskId, block.item)"
                             >
-                                <div class="flex items-start gap-2 min-w-0">
+                                <div class="flex items-start gap-2 min-w-0 h-full">
                                     <!-- A class meeting (a cluster block) is not a to-do -->
                                     <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
                                     <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
@@ -249,7 +249,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                             x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
                                         />
                                     </label>
-                                    <div class="min-w-0 leading-tight">
+                                    <div class="min-w-0 leading-tight overflow-hidden h-full">
                                         <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
                                             <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
                                             <svg x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
@@ -258,7 +258,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                     </div>
                                 </div>
                                 <!-- Bottom edge resizes the block -->
-                                <div class="absolute inset-x-0 bottom-0 h-2 [@media(pointer:coarse)]:h-4 cursor-ns-resize touch-none" x-on:pointerdown.stop="startResize($event, block)"></div>
+                                <div class="absolute inset-x-0 -bottom-2 h-4 cursor-ns-resize touch-none" x-on:pointerdown.stop="startResize($event, block)"></div>
                             </div>
                         </template>
                     </div>
@@ -817,7 +817,15 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             startResize(event, block) {
                 if (event.button !== 0) return;
                 event.preventDefault();
-                this.drag = { mode: 'resize', itemId: block.id, start: block.start, end: block.end, startY: event.clientY, moved: false };
+                this.drag = {
+                    mode: 'resize',
+                    itemId: block.id,
+                    offset: block.end - this.minutesAt(event.clientY),
+                    start: block.start,
+                    end: block.end,
+                    startY: event.clientY,
+                    moved: false
+                };
             },
 
             onPointerMove(event) {
@@ -836,7 +844,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     drag.start = clamp(snap(this.minutesAt(event.clientY) - drag.offset), DAY_START, DAY_END - length);
                     drag.end = drag.start + length;
                 } else {
-                    drag.end = clamp(snap(this.minutesAt(event.clientY)), drag.start + SLOT_MINUTES, DAY_END);
+                    drag.end = clamp(snap(this.minutesAt(event.clientY) + drag.offset), drag.start + SLOT_MINUTES, DAY_END);
                 }
             },
 
