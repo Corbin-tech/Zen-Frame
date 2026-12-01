@@ -91,6 +91,33 @@ test('Insights rolls over to the new month after midnight without reloading', as
   expect(options).toContain('November 2026');
 });
 
+test('Insights heatmap resets keyboard tab stop to today when selected day rolls off the 26-week window', async ({ page }) => {
+  // Saturday 2026-11-28 23:58 -> Sunday 2026-11-29 00:01 starts a new week column and drops the oldest week
+  await page.clock.install({ time: new Date(2026, 10, 28, 23, 58, 0) });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('__seeded_heatmap_rollover')) return;
+    sessionStorage.setItem('__seeded_heatmap_rollover', '1');
+    localStorage.clear();
+    localStorage.setItem('activeTab', 'insights');
+    localStorage.setItem('history', JSON.stringify([
+      { taskId: 't1', title: 'Saturday wrap', clusterId: null, clusterName: '', at: new Date(2026, 10, 28, 14, 0, 0).toISOString() }
+    ]));
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /Details/ }).click();
+  const heatmap = page.getByRole('list', { name: 'Activity per day for the last 26 weeks' });
+  const firstDay = heatmap.getByRole('listitem').first();
+  await firstDay.focus();
+  await expect(firstDay).toHaveAttribute('tabindex', '0');
+
+  // Roll over into Sunday 2026-11-29 so the previously focused oldest day leaves the 26-week window
+  await page.clock.fastForward(3 * 60 * 1000);
+  const newToday = heatmap.getByRole('listitem', { name: /^Nov 29:/ });
+  await expect(newToday).toHaveAttribute('tabindex', '0');
+  await expect(heatmap.locator('[role="listitem"][tabindex="0"]')).toHaveCount(1);
+});
+
 test('pausing Pomodoro immediately after skipping Breathing Start shows Resume and skips breathing', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 30, 10, 0, 0) });
   await page.addInitScript(() => {
