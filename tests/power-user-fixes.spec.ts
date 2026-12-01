@@ -108,11 +108,14 @@ test('Insights heatmap resets keyboard tab stop to today when selected day rolls
   await page.getByRole('button', { name: /Details/ }).click();
   const heatmap = page.getByRole('list', { name: 'Activity per day for the last 26 weeks' });
   const firstDay = heatmap.getByRole('listitem').first();
+  const oldestLabel = await firstDay.getAttribute('aria-label');
+  expect(oldestLabel).toBeTruthy();
   await firstDay.focus();
   await expect(firstDay).toHaveAttribute('tabindex', '0');
 
   // Roll over into Sunday 2026-11-29 so the previously focused oldest day leaves the 26-week window
   await page.clock.fastForward(3 * 60 * 1000);
+  await expect(heatmap.getByRole('listitem', { name: oldestLabel! })).toHaveCount(0);
   const newToday = heatmap.getByRole('listitem', { name: /^Nov 29:/ });
   await expect(newToday).toHaveAttribute('tabindex', '0');
   await expect(heatmap.locator('[role="listitem"][tabindex="0"]')).toHaveCount(1);
