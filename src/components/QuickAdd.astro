@@ -62,17 +62,42 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                     type="text"
                     x-ref="name"
                     x-model="name"
+                    x-on:input="hint = ''"
+                    x-bind:aria-describedby="hint ? 'quick-add-hint' : null"
                     autocomplete="off"
                     x-bind:placeholder="mode === 'task' ? 'What needs doing?' : 'Name the cluster, for example a class'"
                     class="block w-full px-0 text-lg font-medium bg-transparent border-none focus:ring-0 text-gray-900 dark:text-white placeholder-gray-400"
                 />
+                <p id="quick-add-hint" role="status" x-show="mode === 'task' && hint" x-cloak class="mt-1 text-xs text-gray-600 dark:text-gray-300" x-text="hint"></p>
+                <div x-show="mode === 'task' && chips.length" x-cloak class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Recognized from this line">
+                    <template x-for="(chip, index) in chips" :key="`${index}-${chip.raw}`">
+                        <span
+                            class="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 transition-opacity"
+                            x-bind:class="chip.unresolved ? 'opacity-60' : ''"
+                            x-bind:title="chip.unresolved ? 'No cluster with this name yet; the tag stays in the task' : ''"
+                        >
+                            <span x-text="chip.label"></span>
+                            <button
+                                type="button"
+                                x-on:click="removeChip(chip)"
+                                x-bind:aria-label="`Keep ${chip.label} as text`"
+                                title="Keep as text instead"
+                                class="inline-flex items-center justify-center w-5 h-5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 dark:hover:text-gray-300 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 transition-colors"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </span>
+                    </template>
+                </div>
             </div>
 
             <!-- Task details -->
             <div x-show="mode === 'task'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label for="quick-add-cluster" class={fieldLabel}>Cluster</label>
-                    <select id="quick-add-cluster" name="quick-add-cluster" x-model="parentId" class={field}>
+                    <select id="quick-add-cluster" name="quick-add-cluster" x-model="parentId" x-on:change="clusterPicked = true" class={field}>
                         <option value="">No cluster</option>
                         <template x-for="cluster in $store.todos.clusters" :key="cluster.id">
                             <option x-bind:value="cluster.id" x-text="cluster.todo" x-bind:selected="cluster.id === parentId"></option>
@@ -148,6 +173,9 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
 <script>
     import { trapFocus } from '../lib/focusTrap';
     import { setScrollLock } from '../lib/scrollLock';
+    import { parseQuickAdd } from '../lib/quickAddParse';
+    import { toDateKey } from '../lib/dates';
+    import { chipLabelFor, resolveClusterByName } from '../lib/taskFilters';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('quickAdd', () => ({
@@ -155,7 +183,10 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             opener: null,
             mode: 'task',
             name: '',
+            hint: '',
+            ignoredTokens: [],
             parentId: '',
+            clusterPicked: false,
             dueDate: '',
             startNow: false,
             color: '',
@@ -164,10 +195,51 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             lastId: null,
             toastTimer: null,
 
+            get parsed() {
+                const todayKey = toDateKey();
+                if (!this.ignoredTokens.length) return parseQuickAdd(this.name, todayKey);
+                const ignored = new Set(this.ignoredTokens);
+                const seen = new Map();
+                return parseQuickAdd(this.name, todayKey, (match) => {
+                    const base = `${match.kind}\0${match.raw}`;
+                    const nth = seen.get(base) ?? 0;
+                    seen.set(base, nth + 1);
+                    return ignored.has(`${base}\0${nth}`);
+                });
+            },
+
+            get chips() {
+                if (this.mode !== 'task' || !this.name.trim()) return [];
+                const todayKey = toDateKey();
+                const ignored = new Set(this.ignoredTokens);
+                const seen = new Map();
+                return this.parsed.matches.map(match => {
+                    const base = `${match.kind}\0${match.raw}`;
+                    let nth = seen.get(base) ?? 0;
+                    while (ignored.has(`${base}\0${nth}`)) nth += 1;
+                    seen.set(base, nth + 1);
+                    return {
+                        ...match,
+                        key: `${base}\0${nth}`,
+                        label: chipLabelFor(match, todayKey),
+                        unresolved: match.kind === 'cluster'
+                            && !resolveClusterByName(this.$store.todos.clusters, String(match.value))
+                    };
+                });
+            },
+
+            removeChip(chip) {
+                this.ignoredTokens = [...this.ignoredTokens, chip.key];
+                this.$refs.name.focus();
+            },
+
             show(detail = {}) {
                 this.mode = detail.mode === 'cluster' ? 'cluster' : 'task';
                 this.name = detail.text ?? '';
+                this.hint = '';
+                this.ignoredTokens = [];
                 this.parentId = detail.parentId ?? '';
+                this.clusterPicked = Boolean(detail.parentId);
                 this.dueDate = '';
                 this.startNow = false;
                 this.color = this.$store.todos.nextClusterColor();
@@ -205,23 +277,49 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                 const name = this.name.trim();
                 const todos = this.$store.todos;
                 let id;
+                let effectiveParentId = this.parentId || null;
                 if (this.mode === 'cluster') {
                     id = todos.createCluster(name);
                     todos.setClusterColor(id, this.color);
                 } else {
                     if (!name) return;
-                    id = todos.addTodo(name, {
-                        parentId: this.parentId || null,
-                        dueDate: this.dueDate || null,
+                    const parsed = this.parsed;
+                    if (!parsed.title) {
+                        this.hint = 'Add a task name too, for example "Call the dentist tomorrow 30m".';
+                        this.$refs.name.focus();
+                        return;
+                    }
+                    this.hint = '';
+                    let title = parsed.title;
+                    const restoredTags = [];
+                    let assignedFromTag = false;
+                    for (const match of parsed.matches) {
+                        if (match.kind !== 'cluster') continue;
+                        const cluster = resolveClusterByName(todos.clusters, String(match.value));
+                        if (cluster && !this.clusterPicked && !effectiveParentId && !assignedFromTag) {
+                            effectiveParentId = cluster.id;
+                            assignedFromTag = true;
+                        } else if (!cluster) {
+                            restoredTags.push(match.raw);
+                        }
+                    }
+                    if (restoredTags.length) {
+                        title = [parsed.title, ...restoredTags].filter(Boolean).join(' ');
+                    }
+                    const fields = {
+                        parentId: effectiveParentId,
+                        dueDate: this.dueDate || parsed.dueDate || null,
+                        ...(parsed.estimateMinutes ? { estimateMinutes: parsed.estimateMinutes } : {}),
                         ...(this.startNow ? { startedAt: new Date().toISOString() } : {})
-                    });
+                    };
+                    id = todos.addTodo(title, fields);
                 }
                 const opener = this.opener;
                 this.close(false); // the new row is revealed instead
                 this.lastId = id;
-                const title = todos.find(id)?.todo ?? name;
-                const where = this.mode === 'task' && this.parentId ? ` to ${todos.clusterName(this.parentId)}` : '';
-                const message = `Added “${title}”${where}`;
+                const addedTitle = todos.find(id)?.todo ?? name;
+                const where = this.mode === 'task' && effectiveParentId ? ` to ${todos.clusterName(effectiveParentId)}` : '';
+                const message = `Added “${addedTitle}”${where}`;
                 // The new row renders on the next tick
                 this.$nextTick(() => {
                     if (this.reveal(id)) {

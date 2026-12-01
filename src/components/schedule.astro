@@ -229,41 +229,42 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         <!-- Scheduled blocks -->
                         <template x-for="block in blocks" :key="block.id">
                             <div
-                                class="absolute z-10 rounded-lg cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-pan-y transition-shadow"
+                                class="absolute z-10 rounded-lg pl-2.5 pr-2 py-1 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md touch-pan-y transition-shadow"
                                 x-bind:class="{ 'opacity-60': block.completed, 'z-30 shadow-lg ring-2 ring-teal-500': drag && drag.itemId === block.id && drag.moved }"
                                 x-bind:style="block.style"
-                                x-on:pointerdown.stop="if ($event.pointerType !== 'touch') startMove($event, block)"
+                                x-on:pointerdown.stop="startMove($event, block)"
                                 role="button"
                                 tabindex="0"
                                 x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter or Space to edit.`"
                                 x-on:keydown.enter.self="openModalFor(block.taskId, block.item)"
                                 x-on:keydown.space.self.prevent="openModalFor(block.taskId, block.item)"
                             >
-                                <!-- Full-bleed draggable surface covers the block and its padding so touch drags are not cancelled by pan-y -->
-                                <div
-                                    class="min-w-0 leading-tight overflow-hidden h-full py-1 pr-2 touch-none"
-                                    x-bind:class="block.isCluster ? 'pl-2.5' : 'pl-8'"
-                                    x-on:pointerdown.stop="startMove($event, block)"
-                                >
-                                    <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
-                                        <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
-                                        <Icon name="repeat" x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" />
-                                    </p>
-                                    <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
+                                <!-- The drag surface is separate so the checkbox hit area can still pan the timeline -->
+                                <div class="absolute inset-y-0 right-0 rounded-lg touch-none" style="left: calc(-1 * var(--block-accent-width))" x-on:pointerdown.stop="startMove($event, block)"></div>
+                                <div class="flex items-start gap-2 min-w-0 h-full pointer-events-none">
+                                    <!-- A class meeting (a cluster block) is not a to-do -->
+                                    <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
+                                    <label class="hit-area inline-flex shrink-0 pointer-events-auto" x-show="!block.isCluster" x-on:pointerdown.stop>
+                                        <input name="block-done"
+                                            type="checkbox"
+                                            class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
+                                            x-bind:checked="block.completed"
+                                            x-on:click.stop="$store.todos.toggleBlockDone(block.item, selectedDate)"
+                                            x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
+                                        />
+                                    </label>
+                                    <div class="min-w-0 leading-tight overflow-hidden h-full">
+                                        <p class="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
+                                            <span class="truncate" x-bind:class="block.completed && 'line-through'" x-text="block.title"></span>
+                                            <Icon name="repeat" x-show="block.repeatDays" class="w-3 h-3 shrink-0 text-gray-500 dark:text-gray-400" />
+                                        </p>
+                                        <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
+                                    </div>
                                 </div>
-                                <!-- A class meeting (a cluster block) is not a to-do -->
-                                <!-- Sibling of the touch-none drag surface so its enlarged hit area keeps touch-pan-y for vertical scrolling -->
-                                <label class="hit-area absolute top-1 left-2.5 inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
-                                    <input name="block-done"
-                                        type="checkbox"
-                                        class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
-                                        x-bind:checked="block.completed"
-                                        x-on:click.stop="$store.todos.toggleBlockDone(block.item, selectedDate)"
-                                        x-bind:aria-label="`Mark ${block.title} ${block.completed ? 'not done' : 'done'}`"
-                                    />
-                                </label>
+                                <!-- The accent stays draggable even where the checkbox hit area overlaps short blocks -->
+                                <div class="absolute inset-y-0 touch-none" style="left: calc(-1 * var(--block-accent-width)); width: var(--block-accent-width)" x-on:pointerdown.stop="startMove($event, block)"></div>
                                 <!-- Bottom edge resizes the block -->
-                                <div class="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize touch-none" x-on:pointerdown.stop="startResize($event, block)"></div>
+                                <div class="absolute inset-x-0 -bottom-2 h-4 cursor-ns-resize touch-none" x-on:pointerdown.stop="startResize($event, block)"></div>
                             </div>
                         </template>
                     </div>
@@ -732,7 +733,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         subtitle: [this.formatRange(start, end), clusterName].filter(Boolean).join(' · '),
                         completed: this.$store.todos.isBlockDone(item, this.selectedDate),
                         style: `top: ${top}px; height: ${height}px; left: calc(${(column / columns) * 100}% + 4px); width: calc(${100 / columns}% - 8px); ` +
-                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); border-left: 3px solid ${color};`
+                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); --block-accent-width: 3px; border-left: var(--block-accent-width) solid ${color};`
                     };
                 });
             },
@@ -822,7 +823,15 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             startResize(event, block) {
                 if (event.button !== 0) return;
                 event.preventDefault();
-                this.drag = { mode: 'resize', itemId: block.id, start: block.start, end: block.end, startY: event.clientY, moved: false };
+                this.drag = {
+                    mode: 'resize',
+                    itemId: block.id,
+                    offset: block.end - this.minutesAt(event.clientY),
+                    start: block.start,
+                    end: block.end,
+                    startY: event.clientY,
+                    moved: false
+                };
             },
 
             onPointerMove(event) {
@@ -841,7 +850,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     drag.start = clamp(snap(this.minutesAt(event.clientY) - drag.offset), DAY_START, DAY_END - length);
                     drag.end = drag.start + length;
                 } else {
-                    drag.end = clamp(snap(this.minutesAt(event.clientY)), drag.start + SLOT_MINUTES, DAY_END);
+                    drag.end = clamp(snap(this.minutesAt(event.clientY) + drag.offset), drag.start + SLOT_MINUTES, DAY_END);
                 }
             },
 

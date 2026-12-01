@@ -176,7 +176,11 @@ function matchEstimate(rest: string): { raw: string; minutes: number } | null {
  * "1h", "2 h", "2hr", "1h30m", "1h30", "90m" for estimates; "#Name" or
  * `#"Quoted name"` for clusters. Everything not consumed stays in the title.
  */
-export function parseQuickAdd(raw: string, todayKey: string): ParsedQuickAdd {
+export function parseQuickAdd(
+  raw: string,
+  todayKey: string,
+  isIgnored?: (match: QuickAddMatch) => boolean
+): ParsedQuickAdd {
   const matches: QuickAddMatch[] = [];
   let kept = "";
   let dueDate: string | undefined;
@@ -193,10 +197,15 @@ export function parseQuickAdd(raw: string, todayKey: string): ParsedQuickAdd {
       const cluster = raw.slice(i).match(RE_CLUSTER);
       if (cluster) {
         const name = cluster[1] !== undefined ? cluster[1] : cluster[2] as string;
-        matches.push({ kind: "cluster", raw: cluster[0], value: name });
-        if (!seenCluster) {
-          clusterName = name;
-          seenCluster = true;
+        const match: QuickAddMatch = { kind: "cluster", raw: cluster[0], value: name };
+        if (isIgnored?.(match)) {
+          kept += match.raw;
+        } else {
+          matches.push(match);
+          if (!seenCluster) {
+            clusterName = name;
+            seenCluster = true;
+          }
         }
         i += cluster[0].length;
         continue;
@@ -212,15 +221,25 @@ export function parseQuickAdd(raw: string, todayKey: string): ParsedQuickAdd {
       const rest = raw.slice(i);
       const due = matchDue(rest, todayKey);
       if (due) {
-        dueDate = due.key; // several date words: the last one wins
-        matches.push({ kind: "due", raw: due.raw, value: due.key });
+        const match: QuickAddMatch = { kind: "due", raw: due.raw, value: due.key };
+        if (isIgnored?.(match)) {
+          kept += match.raw;
+        } else {
+          dueDate = due.key; // several date words: the last one wins
+          matches.push(match);
+        }
         i += due.raw.length;
         continue;
       }
       const estimate = matchEstimate(rest);
       if (estimate) {
-        estimateMinutes = Math.min((estimateMinutes ?? 0) + estimate.minutes, MAX_ESTIMATE_MINUTES);
-        matches.push({ kind: "estimate", raw: estimate.raw, value: estimate.minutes });
+        const match: QuickAddMatch = { kind: "estimate", raw: estimate.raw, value: estimate.minutes };
+        if (isIgnored?.(match)) {
+          kept += match.raw;
+        } else {
+          estimateMinutes = Math.min((estimateMinutes ?? 0) + estimate.minutes, MAX_ESTIMATE_MINUTES);
+          matches.push(match);
+        }
         i += estimate.raw.length;
         continue;
       }

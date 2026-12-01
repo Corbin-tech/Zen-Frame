@@ -179,6 +179,10 @@ export function importBackup(raw: string): { ok: boolean; error?: string; count?
     entries.push([key, normalizeStoredData(key, value)]);
   }
 
+  if (!entries.length) {
+    return { ok: false, error: "This backup does not contain any Zen Frame data to restore." };
+  }
+
   // Keys that were corrupted and omitted during export should not be deleted on re-import
   const preservedKeys = new Set<string>(
     Array.isArray(parsed.skippedKeys)

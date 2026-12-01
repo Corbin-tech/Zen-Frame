@@ -90,7 +90,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                         x-bind:class="column.id === 'doing' && overLimit
                             ? 'bg-amber-100 text-amber-800 ring-amber-500/30 dark:bg-amber-900/40 dark:text-amber-200 dark:ring-amber-400/30'
                             : 'bg-white dark:bg-slate-700 text-gray-500 dark:text-gray-300 ring-black/5 dark:ring-white/5'"
-                        x-text="column.id === 'doing' && wipLimit ? `${tasksIn('doing').length} / ${wipLimit}` : tasksIn(column.id).length"
+                        x-text="column.id === 'doing' ? totalDoingCount + (wipLimit ? ` / ${wipLimit}` : '') : tasksIn(column.id).length"
                     ></span>
 
                     <!-- Work-in-progress limit: how many tasks you want going at once -->
@@ -400,8 +400,12 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                 saveString(WIP_KEY, String(limit));
             },
 
+            get totalDoingCount() {
+                return this.$store.todos.items.filter(item => !item.isCluster && this.$store.todos.boardColumn(item) === 'doing').length;
+            },
+
             get overLimit() {
-                return this.wipLimit > 0 && this.tasksIn('doing').length > this.wipLimit;
+                return this.wipLimit > 0 && this.totalDoingCount > this.wipLimit;
             },
 
             daysInProgress(task) {
