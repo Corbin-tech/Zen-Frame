@@ -10,6 +10,7 @@ import Icon from './Icon.astro';
 <div
     x-data="appToasts"
     x-on:app-toast.window="add($event.detail)"
+    x-on:keydown.window="shortcut($event)"
     class="fixed z-[60] bottom-4 right-4 left-4 sm:left-auto sm:w-80 flex flex-col gap-2 pointer-events-none"
     role="status"
     aria-live="polite"
@@ -19,6 +20,10 @@ import Icon from './Icon.astro';
             x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0 translate-y-2"
             x-transition:enter-end="opacity-100 translate-y-0"
+            x-on:mouseenter="hold(toast.id, 'hover')"
+            x-on:mouseleave="release(toast, 'hover')"
+            x-on:focusin="hold(toast.id, 'focus')"
+            x-on:focusout="if (!$el.contains($event.relatedTarget)) release(toast, 'focus')"
             class="panel pointer-events-auto flex items-start gap-3 p-3.5"
         >
             <Icon name="bell" class="w-4 h-4 mt-1 shrink-0 text-[color:var(--teal-primary)]" />
@@ -30,6 +35,8 @@ import Icon from './Icon.astro';
                 x-show="Boolean(toast.actionLabel && toast.onAction)"
                 type="button"
                 x-on:click="runAction(toast)"
+                x-bind:aria-keyshortcuts="toast.actionLabel === 'Undo' ? 'Control+Z Meta+Z' : null"
+                x-bind:title="toast.actionLabel === 'Undo' ? 'Undo (Ctrl+Z)' : null"
                 class="self-center shrink-0 px-2.5 py-1 rounded-lg text-sm font-semibold text-teal-700 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 transition-colors"
                 x-text="toast.actionLabel"
             ></button>
@@ -58,20 +65,68 @@ import Icon from './Icon.astro';
             toasts: [],
             nextId: 1,
             timers: new Map(),
+            holds: new Map(),
 
-            add({ title, body = '', actionLabel = '', onAction = null }) {
+            add({ title, body = '', actionLabel = '', onAction = null, onPause = null, onResume = null }) {
                 const id = this.nextId++;
-                const next = [...this.toasts, { id, title, body, actionLabel, onAction }];
+                const toast = { id, title, body, actionLabel, onAction, onPause, onResume };
+                const next = [...this.toasts, toast];
                 for (const dropped of next.slice(0, Math.max(0, next.length - 3))) {
                     clearTimeout(this.timers.get(dropped.id));
                     this.timers.delete(dropped.id);
+                    if (this.holds.delete(dropped.id)) dropped.onResume?.();
                 }
                 this.toasts = next.slice(-3);
-                this.timers.set(id, setTimeout(() => this.dismiss(id), actionLabel ? ACTION_SHOW_FOR_MS : SHOW_FOR_MS));
+                this.scheduleDismiss(toast);
+            },
+
+            scheduleDismiss(toast) {
+                clearTimeout(this.timers.get(toast.id));
+                this.timers.set(toast.id, setTimeout(() => this.dismiss(toast.id), toast.actionLabel ? ACTION_SHOW_FOR_MS : SHOW_FOR_MS));
+            },
+
+            hold(id, reason) {
+                let reasons = this.holds.get(id);
+                if (!reasons) {
+                    reasons = new Set();
+                    this.holds.set(id, reasons);
+                }
+                const wasHeld = reasons.size > 0;
+                reasons.add(reason);
+                if (wasHeld) return;
+                clearTimeout(this.timers.get(id));
+                this.timers.delete(id);
+                const toast = this.toasts.find(item => item.id === id);
+                toast?.onPause?.();
+            },
+
+            release(toast, reason) {
+                const reasons = this.holds.get(toast.id);
+                if (reasons) {
+                    reasons.delete(reason);
+                    if (reasons.size > 0) return;
+                    this.holds.delete(toast.id);
+                }
+                if (!this.toasts.some(item => item.id === toast.id)) return;
+                toast.onResume?.();
+                this.scheduleDismiss(toast);
+            },
+
+            // Ctrl+Z / Cmd+Z triggers the latest Undo toast so keyboard users don't race the timer
+            shortcut(event) {
+                if (event.defaultPrevented || event.shiftKey || event.altKey) return;
+                if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
+                const target = event.target instanceof Element ? event.target : null;
+                if (target?.closest('input, textarea, select, [contenteditable]')) return;
+                const undoable = [...this.toasts].reverse().find(toast => toast.actionLabel === 'Undo' && typeof toast.onAction === 'function');
+                if (!undoable) return;
+                event.preventDefault();
+                this.runAction(undoable);
             },
 
             runAction(toast) {
                 const action = toast.onAction;
+                this.holds.delete(toast.id);
                 this.dismiss(toast.id);
                 action?.();
             },
@@ -79,7 +134,10 @@ import Icon from './Icon.astro';
             dismiss(id) {
                 clearTimeout(this.timers.get(id));
                 this.timers.delete(id);
-                this.toasts = this.toasts.filter(toast => toast.id !== id);
+                const wasHeld = this.holds.delete(id);
+                const toast = this.toasts.find(item => item.id === id);
+                this.toasts = this.toasts.filter(item => item.id !== id);
+                if (wasHeld) toast?.onResume?.();
             }
         }));
     });

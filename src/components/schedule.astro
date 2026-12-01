@@ -235,8 +235,9 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 x-on:pointerdown.stop="startMove($event, block)"
                                 role="button"
                                 tabindex="0"
-                                x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
-                                x-on:keydown.enter="openModalFor(block.taskId, block.item)"
+                                x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter or Space to edit.`"
+                                x-on:keydown.enter.self="openModalFor(block.taskId, block.item)"
+                                x-on:keydown.space.self.prevent="openModalFor(block.taskId, block.item)"
                             >
                                 <!-- The drag surface is separate so the checkbox hit area can still pan the timeline -->
                                 <div class="absolute inset-y-0 right-0 rounded-lg touch-none" style="left: calc(-1 * var(--block-accent-width))" x-on:pointerdown.stop="startMove($event, block)"></div>

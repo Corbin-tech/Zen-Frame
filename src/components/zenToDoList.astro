@@ -178,8 +178,9 @@
                                 <button
                                     type="button"
                                     x-on:click="skipTask"
+                                    x-bind:disabled="$store.todos.openTasks.length <= 1"
                                     aria-label="Not now: skip this task"
-                                    class="btn-secondary touch-target"
+                                    class="btn-secondary touch-target disabled:opacity-40 disabled:pointer-events-none"
                                 >
                                     Not now
                                 </button>

@@ -140,6 +140,7 @@ const timeSelect = 'rounded-lg border-gray-200 dark:border-slate-600 bg-white da
             class="touch-height px-3 py-2 text-xs font-semibold rounded-lg ring-1 ring-teal-600/40 text-teal-700 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-900/30 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         >Plan 7 days</button>
     </div>
+    <span class="sr-only" role="status" aria-live="polite" x-text="result"></span>
     <div x-show="result || lastPlan?.blocks.length" x-cloak class="mt-2 flex items-center justify-between gap-2 text-xs text-gray-600 dark:text-gray-300">
         <span x-text="result"></span>
         <button x-show="lastPlan?.blocks.length" type="button" x-on:click="undo()" class="hit-area font-semibold text-teal-700 dark:text-teal-400 hover:underline">Undo</button>
