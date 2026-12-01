@@ -11,8 +11,8 @@ const name = data.recapName;
 
 <div
     x-data="recap"
-    x-on:open-recap.window="open($event.detail.month)"
-    x-on:overlay-opened.window="if (isOpen && $event.detail.name !== 'recap') { $event.detail.opener = returnFocus; close(false); }"
+    x-on:open-recap.window="open($event.detail.month, $event.detail.fallbackFocus)"
+    x-on:overlay-opened.window="if (isOpen && $event.detail.name !== 'recap') { $event.detail.opener = focusTarget(); close(false); }"
     x-on:keydown.window="onKey($event)"
 >
     <div
@@ -312,6 +312,7 @@ const name = data.recapName;
             holding: false,
             timer: null,
             returnFocus: null,
+            fallbackFocus: null,
 
             get slide() {
                 return this.slides[this.index];
@@ -329,7 +330,7 @@ const name = data.recapName;
                 return this.month ? formatMonth(this.month) : '';
             },
 
-            open(month) {
+            open(month, fallbackFocus = null) {
                 const todos = this.$store.todos;
                 this.month = month;
                 this.slides = buildSlides(month, {
@@ -347,10 +348,14 @@ const name = data.recapName;
                 this.paused = false;
                 const opened = { name: 'recap' };
                 window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
-                this.returnFocus = opened.opener || document.activeElement;
+                const activeEl = document.activeElement;
+                this.returnFocus = opened.opener || (activeEl && activeEl !== document.body && activeEl !== document.documentElement ? activeEl : null);
+                this.fallbackFocus = fallbackFocus || null;
                 this.isOpen = true;
                 setScrollLock('recap', true);
-                this.$nextTick(() => this.$refs.story.focus());
+                this.$nextTick(() => {
+                    if (this.isOpen) this.$refs.story.focus();
+                });
 
                 clearInterval(this.timer);
                 let last = Date.now();
@@ -364,11 +369,20 @@ const name = data.recapName;
                 }, 100);
             },
 
+            focusTarget() {
+                if (this.returnFocus?.isConnected && this.returnFocus.checkVisibility?.()) return this.returnFocus;
+                if (this.fallbackFocus?.isConnected && this.fallbackFocus.checkVisibility?.()) return this.fallbackFocus;
+                return null;
+            },
+
             close(restoreFocus = true) {
                 this.isOpen = false;
                 setScrollLock('recap', false);
                 clearInterval(this.timer);
-                if (restoreFocus) this.returnFocus?.focus?.();
+                const target = restoreFocus ? this.focusTarget() : null;
+                this.returnFocus = null;
+                this.fallbackFocus = null;
+                target?.focus?.();
             },
 
             next() {
