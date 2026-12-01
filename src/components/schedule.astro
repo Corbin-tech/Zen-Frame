@@ -238,10 +238,12 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
                                 x-on:keydown.enter="openModalFor(block.taskId, block.item)"
                             >
-                                <div class="flex items-start gap-2 min-w-0 h-full">
+                                <!-- The drag surface is separate so the checkbox hit area can still pan the timeline -->
+                                <div class="absolute inset-y-0 right-0 rounded-lg touch-none" style="left: calc(-1 * var(--block-accent-width))" x-on:pointerdown.stop="startMove($event, block)"></div>
+                                <div class="flex items-start gap-2 min-w-0 h-full pointer-events-none">
                                     <!-- A class meeting (a cluster block) is not a to-do -->
                                     <!-- pointerdown stops on the label, so a tap anywhere in the hit area ticks the block without starting a move that opens it -->
-                                    <label class="hit-area inline-flex shrink-0" x-show="!block.isCluster" x-on:pointerdown.stop>
+                                    <label class="hit-area inline-flex shrink-0 pointer-events-auto" x-show="!block.isCluster" x-on:pointerdown.stop>
                                         <input name="block-done"
                                             type="checkbox"
                                             class="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-full border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700 cursor-pointer"
@@ -258,8 +260,10 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                         <p x-show="block.end - block.start >= 30" class="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5" x-text="block.subtitle"></p>
                                     </div>
                                 </div>
+                                <!-- The accent stays draggable even where the checkbox hit area overlaps short blocks -->
+                                <div class="absolute inset-y-0 touch-none" style="left: calc(-1 * var(--block-accent-width)); width: var(--block-accent-width)" x-on:pointerdown.stop="startMove($event, block)"></div>
                                 <!-- Bottom edge resizes the block -->
-                                <div class="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize touch-none" x-on:pointerdown.stop="startResize($event, block)"></div>
+                                <div class="absolute inset-x-0 -bottom-2 h-4 cursor-ns-resize touch-none" x-on:pointerdown.stop="startResize($event, block)"></div>
                             </div>
                         </template>
                     </div>
@@ -728,7 +732,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         subtitle: [this.formatRange(start, end), clusterName].filter(Boolean).join(' · '),
                         completed: this.$store.todos.isBlockDone(item, this.selectedDate),
                         style: `top: ${top}px; height: ${height}px; left: calc(${(column / columns) * 100}% + 4px); width: calc(${100 / columns}% - 8px); ` +
-                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); border-left: 3px solid ${color};`
+                            `background-color: color-mix(in srgb, ${color} 16%, var(--card-bg)); --block-accent-width: 3px; border-left: var(--block-accent-width) solid ${color};`
                     };
                 });
             },
@@ -818,7 +822,15 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             startResize(event, block) {
                 if (event.button !== 0) return;
                 event.preventDefault();
-                this.drag = { mode: 'resize', itemId: block.id, start: block.start, end: block.end, startY: event.clientY, moved: false };
+                this.drag = {
+                    mode: 'resize',
+                    itemId: block.id,
+                    offset: block.end - this.minutesAt(event.clientY),
+                    start: block.start,
+                    end: block.end,
+                    startY: event.clientY,
+                    moved: false
+                };
             },
 
             onPointerMove(event) {
@@ -837,7 +849,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     drag.start = clamp(snap(this.minutesAt(event.clientY) - drag.offset), DAY_START, DAY_END - length);
                     drag.end = drag.start + length;
                 } else {
-                    drag.end = clamp(snap(this.minutesAt(event.clientY)), drag.start + SLOT_MINUTES, DAY_END);
+                    drag.end = clamp(snap(this.minutesAt(event.clientY) + drag.offset), drag.start + SLOT_MINUTES, DAY_END);
                 }
             },
 
