@@ -38,12 +38,16 @@ test('an exported backup carries disclosure preferences', () => {
   expect(localStorage.getItem('settingsMore')).toBe('closed');
 });
 
-test('an empty backup clears app data without touching unrelated keys', () => {
+test('an empty backup is rejected and leaves existing data untouched', () => {
   const backup = exportBackup();
   localStorage.setItem('goals', '[]');
   localStorage.setItem('unrelated', 'keep');
-  expect(importBackup(backup)).toEqual({ ok: true, count: 0 });
-  expect(localStorage.getItem('goals')).toBe(null);
+  expect(importBackup(backup)).toEqual({
+    ok: false,
+    error: 'This backup does not contain any Zen Frame data to restore.'
+  });
+  expect(importBackup(JSON.stringify({ app: 'zen-frame', version: 1, data: { unknown: [] } })).ok).toBe(false);
+  expect(localStorage.getItem('goals')).toBe('[]');
   expect(localStorage.getItem('unrelated')).toBe('keep');
 });
 
@@ -103,7 +107,7 @@ test('a failed removal rolls back keys already removed', () => {
     if (key === 'goals') throw new Error('Storage unavailable');
     return removeItem(key);
   };
-  expect(importBackup(JSON.stringify({ app: 'zen-frame', version: 1, data: {} })).ok).toBe(false);
+  expect(importBackup(JSON.stringify({ app: 'zen-frame', version: 1, data: { theme: 'dark' } })).ok).toBe(false);
   expect(localStorage.getItem('todos')).toBe('[]');
   expect(localStorage.getItem('goals')).toBe('[]');
 });

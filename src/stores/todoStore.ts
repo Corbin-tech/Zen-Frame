@@ -440,17 +440,21 @@ function createTodosStore() {
       return { ok: true, starred: true };
     },
 
-    // Gently move unfinished tasks due today or earlier to tomorrow
+    // Gently move unfinished tasks due today or earlier to tomorrow without
+    // silently relocating their scheduled blocks into occupied tomorrow slots
     carryOverToTomorrow(taskIds: string[], tomorrowKey: string = addDays(toDateKey(), 1)): number {
       let moved = 0;
+      const now = new Date().toISOString();
       for (const id of taskIds) {
         const task = this.find(id);
         if (!task || task.isCluster || task.completed) continue;
         if (task.dueDate !== tomorrowKey) {
-          this.setDueDate(id, tomorrowKey);
+          task.dueDate = tomorrowKey;
+          task.updatedAt = now;
           moved++;
         }
       }
+      if (moved > 0) this.saveTodos();
       return moved;
     },
 
@@ -843,7 +847,8 @@ function createTodosStore() {
           && !(movesTask && item.taskId === entry.taskId && !item.repeat)),
         entry
       ];
-      if (movesTask && task!.dueDate !== entry.date) {
+      const dateChanged = !previous || Boolean(previous.repeat) || previous.date !== entry.date;
+      if (movesTask && dateChanged && task!.dueDate !== entry.date) {
         task!.dueDate = entry.date;
         task!.updatedAt = new Date().toISOString();
       }
@@ -863,16 +868,26 @@ function createTodosStore() {
 
     // Plans open tasks into free availability on `dayCount` days from `fromDate`.
     // Skips tasks with a one-off block today or later, or a routine that hasn't ended.
+    // A task carried over past its block (due after the block and after today) stays out of
+    // today's plan, but a plan from a later day can take it.
     // Like saveScheduledItem, a planned task moves to its new day: its past one-off blocks go
     // and its due date becomes that day. Returns what changed so undoAutoPlan can put it back.
     autoPlan(fromDate: string, dayCount: number): AutoPlanResult {
       const today = toDateKey();
       const start = fromDate < today ? today : fromDate;
       const days = Array.from({ length: dayCount }, (_, i) => addDays(start, i));
+      const openTasks = this.openTasks;
+      const dueById = new Map(openTasks.map(task => [task.id, task.dueDate]));
       const planned = new Set(this.scheduledItems
-        .filter(({ repeat, date }) => repeat ? !repeat.until || repeat.until >= today : date >= today)
+        .filter(({ repeat, date, taskId }) => {
+          if (repeat) return !repeat.until || repeat.until >= today;
+          if (date >= start) return true;
+          const due = dueById.get(taskId);
+          if (due && date < due) return start === today && due > today;
+          return date >= today;
+        })
         .map(item => item.taskId));
-      const tasks = this.openTasks.filter(task => task.todo.trim() && !planned.has(task.id));
+      const tasks = openTasks.filter(task => task.todo.trim() && !planned.has(task.id));
 
       const blocks = planTasks({
         tasks,
