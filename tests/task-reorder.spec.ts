@@ -100,18 +100,6 @@ test('reordering is blocked under Carried over first sort while cross-cluster mo
   expect(await getInboxStoreOrder()).toEqual(['t-later', 't-overdue', 't-undated']);
   await expect(liveRegion).toHaveText('');
 
-  // Same-cluster drop onto a sibling row does not mutate store order or announce
-  await page.evaluate(() => {
-    const target = document.querySelector('.task-item[data-task-id="t-undated"]') as HTMLElement;
-    const rect = target.getBoundingClientRect();
-    target.dispatchEvent(new CustomEvent('task-drop', {
-      bubbles: true,
-      detail: { taskId: 't-overdue', clientY: rect.bottom - 1 }
-    }));
-  });
-  expect(await getInboxStoreOrder()).toEqual(['t-later', 't-overdue', 't-undated']);
-  await expect(liveRegion).toHaveText('');
-
   // Both Move up and Move down are disabled in the row action sheet
   await overdueRow.getByRole('button', { name: 'More actions for Fix billing retry' }).click();
   await expect(overdueRow.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
@@ -137,4 +125,41 @@ test('reordering is blocked under Carried over first sort while cross-cluster mo
   await undatedRow.getByRole('menuitem', { name: 'Move up' }).click();
   await expect(openRows.nth(0)).toHaveAttribute('data-task-id', 't-undated');
   await expect(openRows.nth(1)).toHaveAttribute('data-task-id', 't-later');
+});
+
+test('dragging a task under Carried over first blocks same-cluster reorder but allows cross-cluster drop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript((todos) => {
+    if (sessionStorage.getItem('sorted-drag-seeded')) return;
+    localStorage.setItem('todos', JSON.stringify(todos));
+    localStorage.setItem('activeTab', 'taskmanager');
+    sessionStorage.setItem('sorted-drag-seeded', '1');
+  }, SORTED_SEEDED_TODOS);
+
+  await page.goto('/');
+
+  const inbox = page.locator('.cluster-card', { has: page.getByRole('heading', { name: 'Inbox', exact: true }) });
+  const work = page.locator('.cluster-card[id="item-c-work"]');
+  const liveRegion = page.locator('[x-data="taskManagerPage"] > p[role="status"][aria-live="polite"]');
+  const getInboxStoreOrder = () =>
+    page.evaluate(() =>
+      (window as unknown as { Alpine: { store(name: string): { items: Array<{ id: string; isCluster: boolean; parentId: string | null }> } } })
+        .Alpine.store('todos')
+        .items.filter(t => !t.isCluster && t.parentId === null)
+        .map(t => t.id)
+    );
+
+  await page.getByRole('button', { name: 'Carried over first' }).click();
+
+  // Same-cluster drag onto a sibling row does not mutate store order or announce
+  const overdueHandle = inbox.locator('.task-item[data-task-id="t-overdue"] [data-drag-handle]');
+  const undatedRow = inbox.locator('.task-item[data-task-id="t-undated"]');
+  await overdueHandle.dragTo(undatedRow);
+  expect(await getInboxStoreOrder()).toEqual(['t-later', 't-overdue', 't-undated']);
+  await expect(liveRegion).toHaveText('');
+
+  // Cross-cluster drag onto the Work cluster still moves the task
+  await overdueHandle.dragTo(work);
+  await expect(work.locator('.task-item[data-task-id="t-overdue"]')).toBeVisible();
+  await expect(liveRegion).toContainText('in Work');
 });
