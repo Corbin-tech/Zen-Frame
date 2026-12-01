@@ -31,6 +31,28 @@ test.describe('Phone Board card layout', () => {
   });
 });
 
+test.describe('Phone Tasks overflow menu', () => {
+  test.use({ viewport: { width: 320, height: 667 }, hasTouch: true, isMobile: true });
+
+  test('Delete task from the overflow menu keeps focus on an adjacent row', async ({ page }) => {
+    await page.addInitScript((items) => {
+      localStorage.setItem('todos', JSON.stringify(items));
+    }, SEED_TASKS);
+
+    await page.goto('/');
+    await page.locator('[data-area="library"]').click();
+    await page.locator('[data-tab="taskmanager"]').click();
+
+    await page.getByRole('button', { name: 'More actions for Reserve moving van' }).click();
+    await page.getByRole('menu', { name: 'Actions for Reserve moving van' }).getByRole('menuitem', { name: 'Delete task' }).click();
+    await expect(page.locator('#item-t2')).toHaveCount(0);
+    await expect(page.locator('[data-task-id]:focus')).toHaveCount(1);
+
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('#item-t2')).toBeVisible();
+  });
+});
+
 test('Insights 30-day Details BarCharts use roving tabindex (1 Tab stop per chart)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-area="library"]').click();
@@ -49,8 +71,8 @@ test('Insights 30-day Details BarCharts use roving tabindex (1 Tab stop per char
     await expect(zeroTabs).toHaveCount(1);
   }
 
-  // ArrowRight moves roving focus inside the first visible chart
-  const firstChart = page.locator('[role="list"]').filter({ has: page.locator('[role="listitem"][tabindex="0"]') }).nth(1);
+  // ArrowRight moves roving focus inside one named chart, so the locator cannot drift to another list
+  const firstChart = page.getByRole('list', { name: 'Tasks completed per period' });
   const firstBar = firstChart.locator('[role="listitem"]').nth(0);
   const secondBar = firstChart.locator('[role="listitem"]').nth(1);
   await firstBar.focus();

@@ -207,7 +207,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
             <Icon name="chevron-down" class="w-4 h-4 shrink-0 text-gray-400" />
             <span>Move down</span>
         </button>
-        <button type="button" role="menuitem" x-on:click="deleteTask(task)" class={`${menuItem} ${menuDanger}`}>
+        <button type="button" role="menuitem" x-on:click="closeMenu(false); deleteRowTask(task, $el)" class={`${menuItem} ${menuDanger}`}>
             <Icon name="trash" class="w-4 h-4 shrink-0 text-gray-400" />
             <span>Delete task</span>
         </button>
