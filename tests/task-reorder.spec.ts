@@ -151,10 +151,13 @@ test('dragging a task under Carried over first blocks same-cluster reorder but a
 
   await page.getByRole('button', { name: 'Carried over first' }).click();
 
-  // Same-cluster drag onto a sibling row does not mutate store order or announce
+  // Same-cluster drag onto the lower half of a sibling row (afterId) does not mutate store order or announce
   const overdueHandle = inbox.locator('.task-item[data-task-id="t-overdue"] [data-drag-handle]');
   const undatedRow = inbox.locator('.task-item[data-task-id="t-undated"]');
-  await overdueHandle.dragTo(undatedRow);
+  const undatedBox = await undatedRow.boundingBox();
+  await overdueHandle.dragTo(undatedRow, {
+    targetPosition: { x: undatedBox!.width / 2, y: undatedBox!.height - 4 }
+  });
   expect(await getInboxStoreOrder()).toEqual(['t-later', 't-overdue', 't-undated']);
   await expect(liveRegion).toHaveText('');
 
