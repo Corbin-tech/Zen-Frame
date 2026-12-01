@@ -1002,3 +1002,45 @@ test("autoPlan keeps a carry-over with a block before today out of today's plan,
     vi.useRealTimers();
   }
 });
+
+test("autoPlan for a later day keeps blocks that have not ended yet", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 1, 8, 0, 0));
+  try {
+    const store = setupStore<{
+      items: Todo[];
+      scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+      planning: { availability: Array<{ id: string; weekdays: number[]; start: number; end: number }>; duration: number; gap: number };
+      find(id: string): Todo | undefined;
+      carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+      autoPlan(fromDate: string, dayCount: number): { blocks: Array<{ taskId: string; date: string }> };
+    }>();
+    store.items = [
+      made({ id: "standup", todo: "Prep standup", dueDate: "2026-12-04" }),
+      made({ id: "review", todo: "Review draft", dueDate: "2026-12-04" }),
+      made({ id: "plumber", todo: "Book plumber", dueDate: "2026-12-01" })
+    ];
+    store.scheduledItems = [
+      { id: "later-today", taskId: "standup", date: "2026-12-01", startTimeMinutes: 840, endTimeMinutes: 885 },
+      { id: "tomorrow", taskId: "review", date: "2026-12-02", startTimeMinutes: 600, endTimeMinutes: 645 },
+      { id: "ended", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 420, endTimeMinutes: 465 }
+    ];
+    store.planning = {
+      availability: [{ id: "w1", weekdays: [0, 1, 2, 3, 4, 5, 6], start: 1140, end: 1260 }],
+      duration: 60,
+      gap: 0
+    };
+    store.carryOverToTomorrow(["plumber"], "2026-12-02");
+
+    const plan = store.autoPlan("2026-12-03", 1);
+
+    // Only the carried-over task with an ended block moves; the coming blocks stay where they are
+    expect(plan.blocks).toEqual([expect.objectContaining({ taskId: "plumber", date: "2026-12-03" })]);
+    expect(store.scheduledItems.map(b => b.id)).toEqual(expect.arrayContaining(["later-today", "tomorrow"]));
+    expect(store.scheduledItems.map(b => b.id)).not.toContain("ended");
+    expect(store.find("standup")?.dueDate).toBe("2026-12-04");
+    expect(store.find("review")?.dueDate).toBe("2026-12-04");
+  } finally {
+    vi.useRealTimers();
+  }
+});
