@@ -633,10 +633,12 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         },
 
         // A dropped task move. The store decides whether it was a real move;
-        // no-ops (same place, dropped on itself) stay silent.
+        // no-ops (same place, dropped on itself) stay silent. Sorted views
+        // only change the cluster, never manual list order (matching Board.dropOnCard).
         taskMove(taskId, target) {
             const todos = this.$store.todos;
-            if (!todos.moveTaskTo(taskId, target)) return;
+            const resolved = this.sortBy === 'manual' ? target : { clusterId: target.clusterId };
+            if (!todos.moveTaskTo(taskId, resolved)) return;
             this.announceMoveFor(taskId);
         },
 
@@ -647,6 +649,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         rowKeydown(event, task) {
             if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
             event.preventDefault();
+            if (this.sortBy !== 'manual') return;
             const row = event.currentTarget;
             if (!(row instanceof HTMLElement)) return;
             const todos = this.$store.todos;
