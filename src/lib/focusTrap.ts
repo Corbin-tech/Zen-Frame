@@ -14,6 +14,19 @@ export function focusableElements(root: HTMLElement) {
     });
 }
 
+export function whenVisible(element: HTMLElement, callback: () => void, maxFrames = 30) {
+    const check = (remaining: number) => {
+        if (!element.isConnected || remaining <= 0) return;
+        const visible = element.checkVisibility?.() ?? element.getClientRects().length > 0;
+        if (visible) {
+            callback();
+            return;
+        }
+        requestAnimationFrame(() => check(remaining - 1));
+    };
+    requestAnimationFrame(() => check(maxFrames));
+}
+
 export function trapFocus(event: KeyboardEvent, panel: HTMLElement) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const focusable = focusableElements(panel);

@@ -1,0 +1,88 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EnsoMark from '../components/EnsoMark.astro';
+import DarkModeToggle from '../components/darkModeToggle.astro';
+
+const pageDescription =
+	'Plain-English terms of use for Zen Frame, a free, local-first productivity web application.';
+---
+
+<Layout title="Terms of use — Zen Frame" workspace={false} description={pageDescription} skipTarget="page-content">
+	<div class="mx-auto max-w-3xl pt-4 sm:pt-8">
+		<header class="flex items-center justify-between gap-4 border-b border-gray-200/80 pb-4 dark:border-white/10">
+			<a
+				href="/"
+				class="touch-target inline-flex items-center gap-2.5 rounded-lg text-gray-900 transition-opacity hover:opacity-80 dark:text-gray-50"
+			>
+				<EnsoMark class="h-6 w-6 shrink-0" />
+				<span class="text-base font-medium tracking-tight">Zen Frame</span>
+			</a>
+
+			<div class="flex items-center gap-2">
+				<DarkModeToggle />
+				<a href="/" class="btn-secondary touch-target">
+					<span>Open app</span>
+					<span aria-hidden="true">&rarr;</span>
+				</a>
+			</div>
+		</header>
+
+		<article id="page-content" tabindex="-1" class="mx-auto max-w-2xl space-y-10 py-10 sm:py-14 focus:outline-none">
+			<section aria-labelledby="terms-heading" class="space-y-4">
+				<p class="eyebrow">Terms of use</p>
+				<h1
+					id="terms-heading"
+					class="editorial font-normal text-3xl leading-tight tracking-tight text-gray-900 sm:text-5xl dark:text-gray-50"
+				>
+					Simple terms for a quiet tool.
+				</h1>
+				<p class="text-base leading-relaxed text-gray-700 sm:text-lg dark:text-gray-300">
+					By using Zen Frame, you agree to these straightforward terms.
+				</p>
+				<p class="text-sm text-gray-500 dark:text-gray-400">Last updated: November 2026</p>
+			</section>
+
+			<section class="panel space-y-6 p-6 sm:p-8">
+				<div class="space-y-2">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Using Zen Frame</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						Core Zen Frame is free to use for personal organization and planning, with no account required. Please use
+						the site lawfully and do not attempt to disrupt or abuse its hosting infrastructure.
+					</p>
+				</div>
+
+				<div class="space-y-2 border-t border-gray-200/80 pt-6 dark:border-white/10">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Your data and backups</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						You own everything you enter in Zen Frame. Because your data lives only in your browser&rsquo;s local
+						storage, clearing browser storage, using private browsing, or changing devices can remove it. Export a JSON
+						backup from Settings whenever you want a copy.
+					</p>
+				</div>
+
+				<div class="space-y-2 border-t border-gray-200/80 pt-6 dark:border-white/10">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Provided as is</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						Zen Frame is provided &ldquo;as is,&rdquo; without warranties of any kind. To the fullest extent permitted by
+						law, the author is not liable for data loss, downtime, or damages arising from your use of the app.
+					</p>
+				</div>
+
+				<div class="space-y-2 border-t border-gray-200/80 pt-6 dark:border-white/10">
+					<h2 class="text-lg font-medium text-gray-900 dark:text-gray-50">Changes and source code</h2>
+					<p class="text-base leading-relaxed text-gray-700 dark:text-gray-300">
+						We may update Zen Frame or these terms over time. Source code and issue tracking are available on{' '}
+						<a
+							href="https://github.com/Corbin-tech/Zen-Frame"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-teal-700 underline decoration-teal-700/40 underline-offset-4 hover:text-teal-800 dark:text-teal-300 dark:decoration-teal-300/40 dark:hover:text-teal-200"
+						>
+							GitHub
+						</a>.
+					</p>
+				</div>
+			</section>
+		</article>
+	</div>
+</Layout>

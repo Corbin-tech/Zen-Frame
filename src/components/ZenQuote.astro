@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // A calming quote under Zen mode. It changes whenever a task is completed,
 // anywhere in the app. Turn it off in Settings.
 // It sits inside the Zen task card, under the task, with or without a background. With a
@@ -16,9 +17,7 @@
     aria-label="Quote"
 >
 
-    <svg class="mx-auto w-8 h-8 text-teal-500/60 dark:text-teal-400/50" viewBox="0 0 24 24" aria-hidden="true">
-        <path stroke="none" fill="currentColor" d="M9.6 6C6.5 7.3 4.5 10 4.5 13.4V18h5.7v-5.7H7.3c.1-2 1.3-3.6 3.2-4.5L9.6 6zm9.4 0c-3.1 1.3-5.1 4-5.1 7.4V18h5.7v-5.7h-2.9c.1-2 1.3-3.6 3.2-4.5L19 6z" />
-    </svg>
+    <Icon name="quote" class="mx-auto w-8 h-8 text-teal-500/60 dark:text-teal-400/50" />
 
     <!-- Fades with opacity only, so the card (and the footer below it) never loses its height mid-swap -->
     <figure
@@ -36,7 +35,7 @@
         x-on:click="next()"
         class="touch-height mt-6 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-900/5 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-white/5 transition-colors"
     >
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        <Icon name="repeat" class="w-3.5 h-3.5" />
         Another quote
     </button>
 </section>

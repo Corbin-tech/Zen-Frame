@@ -16,6 +16,9 @@ const normalizedPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isAppPage = normalizedPath === '/' || normalizedPath === '/index.html';
 const isPrinciples = normalizedPath === '/principles' || normalizedPath === '/principles.html';
 const isRoadmap = normalizedPath === '/roadmap' || normalizedPath === '/roadmap.html';
+const isPrivacy = normalizedPath === '/privacy' || normalizedPath === '/privacy.html';
+const isTerms = normalizedPath === '/terms' || normalizedPath === '/terms.html';
+const isAccessibility = normalizedPath === '/accessibility' || normalizedPath === '/accessibility.html';
 ---
 
 <footer class="site-footer mt-auto w-full border-t border-gray-900/10 text-gray-900 dark:border-white/10 dark:text-gray-100" x-data x-cloak={cloak ? '' : undefined}>
@@ -63,13 +66,18 @@ const isRoadmap = normalizedPath === '/roadmap' || normalizedPath === '/roadmap.
     </nav>
   </div>
 
-  <div class="footer-landscape pointer-events-none mx-auto w-full max-w-[100rem] overflow-hidden" aria-hidden="true">
+  <div class="footer-landscape pointer-events-none mx-auto w-full max-w-6xl overflow-hidden" aria-hidden="true">
     <FooterLandscape />
   </div>
 
   <div class="border-t border-gray-900/10 px-6 dark:border-white/10">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
       <p>&copy; {new Date().getFullYear()} {data.siteName} by {data.owner}</p>
+      <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-4">
+        <a href="/privacy" aria-current={isPrivacy ? 'page' : undefined} class="footer-link">Privacy</a>
+        <a href="/terms" aria-current={isTerms ? 'page' : undefined} class="footer-link">Terms</a>
+        <a href="/accessibility" aria-current={isAccessibility ? 'page' : undefined} class="footer-link">Accessibility</a>
+      </nav>
       <p class="inline-flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-warmth-deep dark:bg-warmth" aria-hidden="true"></span>One at a time. At your pace.</p>
     </div>
   </div>

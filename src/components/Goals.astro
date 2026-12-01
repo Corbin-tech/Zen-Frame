@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 // Goals, the weekly check-in, and notes. Data lives in $store.goals (src/stores/goalsStore.ts).
 const panel = 'panel';
 const panelTitle = 'text-base font-semibold text-gray-900 dark:text-white';
@@ -61,7 +62,7 @@ const prompts = [
                             <p class="editorial mt-1 text-lg font-normal text-gray-900 dark:text-white" x-text="celebratedGoal?.title"></p>
                         </div>
                         <button type="button" x-on:click="celebratedGoal = null" class={iconButton} aria-label="Dismiss goal celebration">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            <Icon name="close" class="w-4 h-4" />
                         </button>
                     </div>
                     <p x-show="celebratedGoal?.celebration" class="text-sm text-gray-700 dark:text-gray-200">
@@ -90,7 +91,7 @@ const prompts = [
                 <ul class="space-y-3">
                     <template x-for="goal in goals" :key="goal.id">
                         <li class="rounded-xl ring-1 ring-black/5 dark:ring-white/10 bg-gray-50/80 dark:bg-slate-700/30 p-4" x-data="{ open: false }">
-                            <div class="flex items-start gap-3">
+                            <div class="hit-space flex items-start gap-3">
                                 <label class="hit-area inline-flex shrink-0">
                                     <input
                                         type="checkbox"
@@ -130,7 +131,7 @@ const prompts = [
                                     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                                         <span x-show="goal.clusterId" x-text="clusterDetail(goal)"></span>
                                         <span x-show="goal.targetDate" class="px-1.5 py-0.5 rounded font-medium" x-bind:class="goal.targetDate ? $dates.dueClass(goal.targetDate, goal.done) : ''" x-text="goal.targetDate ? `Target ${$dates.formatDate(goal.targetDate)}` : ''"></span>
-                                        <button type="button" x-on:click="open = !open" class="font-medium text-teal-700 dark:text-teal-400 hover:underline" x-text="open ? 'Close' : (hasDetails(goal) ? 'Notes & settings' : 'Add notes & settings')" x-bind:aria-expanded="open"></button>
+                                        <button type="button" x-on:click="open = !open" class="hit-area font-medium text-teal-700 dark:text-teal-400 hover:underline" x-text="open ? 'Close' : (hasDetails(goal) ? 'Notes & settings' : 'Add notes & settings')" x-bind:aria-expanded="open"></button>
                                     </div>
 
                                     <p x-show="!open && goal.why" class="mt-2 text-xs text-gray-600 dark:text-gray-300 line-clamp-1" x-text="goal.why"></p>
@@ -169,7 +170,7 @@ const prompts = [
                                             <span class="editorial text-sm font-normal text-gray-900 dark:text-white">How I will celebrate</span>
                                             <input type="text" name="goal-celebration" class={`${field} mt-1`} placeholder="A meaningful way to mark reaching this goal" x-effect="syncDraft($el, goal.celebration ?? '')" x-on:focus="frozenGoalOrder = { id: goal.id, order: goals.map(g => g.id) }" x-on:change="saveGoalField(goal, 'celebration', $event.target)" x-on:blur="resetDraft($el, goal.celebration ?? ''); frozenGoalOrder = null" />
                                         </label>
-                                        <button type="button" x-on:click="confirm(`Delete the goal “${goal.title}”?`) && $store.goals.removeGoal(goal.id)" class="text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Delete goal</button>
+                                        <button type="button" x-on:click="confirm(`Delete the goal “${goal.title}”?`) && $store.goals.removeGoal(goal.id)" class="hit-area text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Delete goal</button>
                                     </div>
                                 </div>
                             </div>
@@ -191,11 +192,11 @@ const prompts = [
                     </div>
                     <div class="flex items-center gap-1">
                         <button type="button" class={iconButton} x-on:click="changeWeek(-7)" aria-label="Previous week">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                            <Icon name="chevron-left" class="w-4 h-4" />
                         </button>
                         <button type="button" x-on:click="changeWeek(0)" x-bind:disabled="week === thisWeek" class="touch-height px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-200 disabled:opacity-40">This week</button>
                         <button type="button" class={iconButton} x-on:click="changeWeek(7)" x-bind:disabled="week === thisWeek" aria-label="Next week">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                            <Icon name="chevron-right" class="w-4 h-4" />
                         </button>
                     </div>
                 </div>
@@ -243,7 +244,7 @@ const prompts = [
                                         <button
                                             type="button"
                                             x-on:click="copyWeekWinsToCheckIn()"
-                                            class="text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
+                                            class="hit-area text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
                                         >Add to check-in</button>
                                     </div>
                                     <ul class="space-y-1 text-xs text-gray-600 dark:text-gray-300">
@@ -277,7 +278,7 @@ const prompts = [
                         <ul class="space-y-2" x-show="draft.weeklyIntentions.length">
                             <template x-for="(intention, idx) in draft.weeklyIntentions" :key="intention.id">
                                 <li class="rounded-xl bg-gray-50/80 dark:bg-slate-700/30 ring-1 ring-black/5 dark:ring-white/10 p-2.5 space-y-2">
-                                    <div class="flex items-center gap-2">
+                                    <div class="hit-space flex items-center gap-2">
                                         <label class="hit-area inline-flex shrink-0">
                                             <input
                                                 type="checkbox"
@@ -304,7 +305,7 @@ const prompts = [
                                             class={`${iconButton} shrink-0 hover:!text-red-500`}
                                             x-bind:aria-label="`Remove intention ${idx + 1}`"
                                         >
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                            <Icon name="close" class="w-3.5 h-3.5" />
                                         </button>
                                     </div>
                                     <div class="pl-6 flex items-center gap-2">
@@ -351,7 +352,7 @@ const prompts = [
                                     x-show="draft.checkInPerson.trim() && !checkInPersonTaskAdded"
                                     x-cloak
                                     x-on:click="addCheckInPersonTask()"
-                                    class="text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
+                                    class="hit-area text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
                                 >Add as a task</button>
                                 <span
                                     x-show="checkInPersonTaskAdded"
@@ -466,7 +467,7 @@ const prompts = [
                                 aria-label="Delete win"
                                 title="Delete"
                             >
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                <Icon name="trash" class="w-3.5 h-3.5" />
                             </button>
                         </li>
                     </template>
@@ -476,7 +477,7 @@ const prompts = [
                     x-show="$store.goals.sortedWins.length > 5"
                     x-cloak
                     x-on:click="showAllWins = !showAllWins"
-                    class="mt-2.5 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                    class="hit-area mt-2.5 text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline"
                     x-text="showAllWins ? 'Show fewer' : `Show all wins (${$store.goals.sortedWins.length})`"
                 ></button>
                 <p x-show="!$store.goals.sortedWins.length" class="mt-3 text-sm text-gray-500 dark:text-gray-400">Small progress counts. Wins logged here appear in your weekly check-in.</p>
@@ -519,10 +520,10 @@ const prompts = [
                                 <span x-text="$dates.daysAgoText($dates.toDateKey(new Date(note.updatedAt)))"></span>
                                 <span class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                                     <button type="button" class={iconButton} x-on:click="$store.goals.updateNote(note.id, { pinned: !note.pinned })" x-bind:aria-label="note.pinned ? 'Unpin note' : 'Pin note'" x-bind:title="note.pinned ? 'Unpin' : 'Pin'">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-bind:class="note.pinned && 'fill-current'"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+                                        <Icon name="bookmark" class="w-3.5 h-3.5" x-bind:class="note.pinned && 'fill-current'" />
                                     </button>
                                     <button type="button" class={`${iconButton} hover:!text-red-500`} x-on:click="$store.goals.removeNote(note.id)" aria-label="Delete note" title="Delete">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        <Icon name="trash" class="w-3.5 h-3.5" />
                                     </button>
                                 </span>
                             </div>

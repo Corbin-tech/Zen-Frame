@@ -9,7 +9,8 @@
    - .touch-target: at least 44 x 44 (icon buttons)
    - .touch-height: at least 44 tall, width unchanged (row actions, calendar days, wide buttons)
    - .hit-area: an invisible 44 x 44 hit area around a small control, so rows keep their height
-     (text links, round check buttons, a checkbox's wrapping label)
+     (text links, round check buttons, a checkbox's wrapping label); .hit-space widens a flex
+     gap where a neighbor would otherwise sit inside that area
    Buttons (.btn-primary, .btn-secondary), segmented choices (.segmented > button) and form
    fields get the touch height without a class. Inline title editors (.inline-edit) sit inside a
    row that is already the target, so they keep their height. */
@@ -43,6 +44,14 @@
 			width: max(100%, var(--touch-target));
 			height: max(100%, var(--touch-target));
 			transform: translate(-50%, -50%);
+		}
+	}
+}
+
+@layer utilities {
+	@media (max-width: 639px), (pointer: coarse) {
+		.hit-space {
+			gap: 1rem;
 		}
 	}
 }

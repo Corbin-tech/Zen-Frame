@@ -81,3 +81,26 @@ test('all footer controls keep 44px targets with small text on a phone', async (
     expect(control.height, `${control.name}: height`).toBeGreaterThanOrEqual(44);
   }
 });
+
+test('footer landscape stays on the content scale on a large monitor', async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await page.goto('/');
+
+  const metrics = await page.getByRole('contentinfo').evaluate((footer) => {
+    const content = footer.querySelector(':scope > div:first-child')!.getBoundingClientRect();
+    const art = footer.querySelector('.engraved-landscape')!.getBoundingClientRect();
+    const footerRect = footer.getBoundingClientRect();
+    return {
+      contentLeft: content.left,
+      contentWidth: content.width,
+      artLeft: art.left,
+      artWidth: art.width,
+      footerHeight: footerRect.height,
+      viewportHeight: window.innerHeight,
+    };
+  });
+
+  expect(Math.abs(metrics.artLeft - metrics.contentLeft), 'landscape left edge').toBeLessThanOrEqual(0.5);
+  expect(Math.abs(metrics.artWidth - metrics.contentWidth), 'landscape width').toBeLessThanOrEqual(0.5);
+  expect(metrics.footerHeight, 'footer share of viewport').toBeLessThanOrEqual(metrics.viewportHeight * 0.45);
+});

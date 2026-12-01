@@ -17,10 +17,19 @@ interface Props {
 	title: string;
 	description?: string;
 	workspace?: boolean;
+	noindex?: boolean;
+	skipTarget?: string;
 }
 
-const { title, description = siteData.siteDescription, workspace = true } = Astro.props;
-const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const {
+	title,
+	description = siteData.siteDescription,
+	workspace = true,
+	noindex = false,
+	skipTarget = 'main-content',
+} = Astro.props;
+const normalizedPathname = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '') || '/';
+const canonicalUrl = !noindex && Astro.site ? new URL(normalizedPathname, Astro.site).href : undefined;
 const ogImageUrl = Astro.site ? new URL('/og-image.png', Astro.site).href : undefined;
 
 // Theme, accent, font, text size, and navigation from Settings, applied before the first paint.
@@ -71,7 +80,9 @@ const contentSecurityPolicy = [
 		<script is:inline set:html={preferenceScript}></script>
 
 		<meta name="viewport" content="width=device-width" />
+		{noindex && <meta name="robots" content="noindex" />}
 		<meta name="description" content={description} />
+		{canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:type" content="website" />
@@ -314,10 +325,20 @@ const contentSecurityPolicy = [
 		</style>
 	</head>
 	<body data-workspace={workspace ? '' : undefined}>
+		<a
+			href={`#${skipTarget}`}
+			class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:inline-flex focus:items-center focus:rounded-lg focus:bg-teal-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+		>
+			Skip to main content
+		</a>
 		<div class="min-h-screen flex flex-col overflow-x-clip">
 			<!-- Content Wrapper -->
 			<div class="flex-1">
-				<main class="px-3 pb-8 sm:px-6">
+				<main
+					id={skipTarget === 'main-content' ? 'main-content' : undefined}
+					tabindex={skipTarget === 'main-content' ? -1 : undefined}
+					class="px-3 pb-8 sm:px-6 focus:outline-none"
+				>
 					<slot />
 				</main>
 			</div>
