@@ -18,7 +18,7 @@ export function registerTaskDragDrop(Alpine) {
 
   // x-task-drop="expression": runs the expression with $taskId and $clientY when a task is dropped.
   // While a task is over the element it has [data-drop-active] and gets
-  // "task-dragover" ({ clientY }) and "task-dragleave" events.
+  // "task-dragover" ({ taskId, clientY }) and "task-dragleave" events.
   Alpine.directive('task-drop', (el, { expression }, { evaluateLater, cleanup }) => {
     const onDrop = evaluateLater(expression);
     const clientYOf = (location) => location.current.input.clientY;
@@ -30,9 +30,11 @@ export function registerTaskDragDrop(Alpine) {
     cleanup(dropTargetForElements({
       element: el,
       canDrop: ({ source }) => typeof source.data.taskId === 'string',
-      onDrag: ({ location }) => {
+      onDrag: ({ source, location }) => {
         el.setAttribute('data-drop-active', '');
-        el.dispatchEvent(new CustomEvent('task-dragover', { detail: { clientY: clientYOf(location) } }));
+        el.dispatchEvent(new CustomEvent('task-dragover', {
+          detail: { taskId: source.data.taskId, clientY: clientYOf(location) },
+        }));
       },
       onDragLeave: leave,
       onDrop: ({ source, location }) => {
