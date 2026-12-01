@@ -42,7 +42,7 @@ export interface RowState {
     closeMenu(restoreFocus?: boolean): void;
     toggleMenu(task: RowTask): void;
     menuFocus(direction: 1 | -1): void;
-    moveTask(task: RowTask, direction: -1 | 1, from: HTMLElement, announce: () => void): void;
+    moveTask(task: RowTask, direction: -1 | 1, from: HTMLElement, announce: () => void, canReorder?: boolean): void;
     deleteTask(task: RowTask): void;
     editName(): void;
     pickDueDate(): void;
@@ -97,7 +97,8 @@ export function taskRow(todos: TodosApi): RowState {
         // The same move the row's Alt+arrow shortcuts make, from the sheet's buttons.
         // announce only runs when the task actually changed place; the template passes
         // it in so the page's existing aria-live region speaks the move.
-        moveTask(this: RowSelf, task: RowTask, direction: -1 | 1, from: HTMLElement, announce: () => void) {
+        moveTask(this: RowSelf, task: RowTask, direction: -1 | 1, from: HTMLElement, announce: () => void, canReorder = true) {
+            if (!canReorder) return;
             const before = todos.getTaskPosition(task.id);
             todos.shiftTask(task.id, direction);
             if (todos.getTaskPosition(task.id) !== before) announce();
