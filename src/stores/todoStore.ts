@@ -868,20 +868,23 @@ function createTodosStore() {
 
     // Plans open tasks into free availability on `dayCount` days from `fromDate`.
     // Skips tasks with a one-off block today or later, or a routine that hasn't ended.
-    // A task carried over past its block (due after the block and after today) stays out of
-    // today's plan, but a plan from a later day can take it.
+    // A task carried over past an ended block (due after the block and after today) stays out of
+    // today's plan, but a plan from a later day can take it. A block that has not ended yet
+    // always keeps its task out, so a plan for a later day never removes it.
     // Like saveScheduledItem, a planned task moves to its new day: its past one-off blocks go
     // and its due date becomes that day. Returns what changed so undoAutoPlan can put it back.
     autoPlan(fromDate: string, dayCount: number): AutoPlanResult {
       const today = toDateKey();
       const start = fromDate < today ? today : fromDate;
       const days = Array.from({ length: dayCount }, (_, i) => addDays(start, i));
+      const nowMinutes = minutesNow();
       const openTasks = this.openTasks;
       const dueById = new Map(openTasks.map(task => [task.id, task.dueDate]));
       const planned = new Set(this.scheduledItems
-        .filter(({ repeat, date, taskId }) => {
+        .filter(({ repeat, date, endTimeMinutes, taskId }) => {
           if (repeat) return !repeat.until || repeat.until >= today;
           if (date >= start) return true;
+          if (date > today || (date === today && endTimeMinutes > nowMinutes)) return true;
           const due = dueById.get(taskId);
           if (due && date < due) return start === today && due > today;
           return date >= today;
