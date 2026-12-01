@@ -141,7 +141,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     </div>
                 </div>
                 <p id="activity-keyboard-help" class="sr-only">Use arrow keys to move between days, or Home and End to move to the first and last day.</p>
-                <div class="relative w-full my-auto" x-data="{
+                <div class="relative w-full my-auto" x-effect="if (!view.heatmap.some(cell => !cell.future && cell.date === activeDate)) activeDate = todayKey" x-data="{
                     hovered: null,
                     activeDate: $dates.toDateKey(),
                     moveDay(event) {

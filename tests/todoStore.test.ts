@@ -959,3 +959,46 @@ test("autoPlan keeps today's carry-over intact when planning today, and plans it
     vi.useRealTimers();
   }
 });
+
+test("autoPlan keeps a carry-over with a block before today out of today's plan, and plans it from tomorrow", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 1, 18, 0, 0));
+  try {
+    const store = setupStore<{
+      items: Todo[];
+      scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+      planning: { availability: Array<{ id: string; weekdays: number[]; start: number; end: number }>; duration: number; gap: number };
+      find(id: string): Todo | undefined;
+      carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+      autoPlan(fromDate: string, dayCount: number): { blocks: Array<{ taskId: string; date: string }> };
+    }>();
+    store.items = [
+      made({ id: "plumber", todo: "Book plumber", dueDate: "2026-11-30" }),
+      made({ id: "invoice", todo: "Send invoice", dueDate: "2026-11-30" })
+    ];
+    store.scheduledItems = [
+      { id: "b1", taskId: "plumber", date: "2026-11-30", startTimeMinutes: 540, endTimeMinutes: 585 },
+      { id: "b2", taskId: "invoice", date: "2026-11-30", startTimeMinutes: 600, endTimeMinutes: 645 }
+    ];
+    store.planning = {
+      availability: [{ id: "w1", weekdays: [0, 1, 2, 3, 4, 5, 6], start: 1140, end: 1260 }],
+      duration: 60,
+      gap: 0
+    };
+
+    store.carryOverToTomorrow(["plumber"], "2026-12-02");
+
+    // Planning from today takes the overdue task, but not the one carried over to tomorrow
+    const todayPlan = store.autoPlan("2026-12-01", 1);
+    expect(todayPlan.blocks.map(b => b.taskId)).toEqual(["invoice"]);
+    expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+    expect(store.scheduledItems.map(b => b.id)).toContain("b1");
+
+    // Planning from tomorrow books the carried-over task onto tomorrow
+    const tomorrowPlan = store.autoPlan("2026-12-02", 1);
+    expect(tomorrowPlan.blocks).toEqual([expect.objectContaining({ taskId: "plumber", date: "2026-12-02" })]);
+    expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+  } finally {
+    vi.useRealTimers();
+  }
+});

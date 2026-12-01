@@ -56,6 +56,12 @@ test('Board WIP limit badge and warning stay visible when filtering by cluster',
   await expect(doingColumn.getByText('Reconcile ledger')).toBeHidden();
   await expect(doingColumn.getByText('2 / 1', { exact: true })).toBeVisible();
   await expect(doingColumn.getByText('Over your limit of 1. Finish one before starting another.')).toBeVisible();
+
+  // With No limit, the In progress count still includes the task the filter hides
+  await doingColumn.getByRole('button', { name: 'Set a limit for In progress' }).click();
+  await doingColumn.getByLabel('Limit in progress').selectOption('0');
+  await expect(doingColumn.locator('.board-column-header').getByText('2', { exact: true })).toBeVisible();
+  await expect(doingColumn.getByText(/Over your limit/)).toBeHidden();
 });
 
 test('Insights rolls over to the new month after midnight without reloading', async ({ page }) => {
