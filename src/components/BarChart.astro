@@ -16,28 +16,9 @@ const tooltipStyle = `hovered ? \`left: \${(hovered.index + 0.5) / ${items}.leng
 const showValue = `bar.value > 0 && index === ${items}.findIndex(item => item.value === ${peak})`;
 const barStyle = `\`height: \${bar.value ? Math.max(3, bar.value / ${peak} * 85) : 0}%;\``;
 const barTabIndex = `index === Math.min(activeIndex, Math.max(0, ${items}.length - 1)) ? 0 : -1`;
-const chartData = `{
-    hovered: null,
-    activeIndex: 0,
-    moveBar(event, list) {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        const bars = Array.from(list.querySelectorAll('[role="listitem"]'));
-        if (!bars.length) return;
-        const current = Math.max(0, bars.indexOf(document.activeElement));
-        let next = current;
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = Math.min(bars.length - 1, current + 1);
-        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = Math.max(0, current - 1);
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = bars.length - 1;
-        else return;
-        event.preventDefault();
-        this.activeIndex = next;
-        bars[next]?.focus();
-    }
-}`;
 ---
 
-<div class="relative" x-data={chartData} x-on:mouseleave="hovered = null">
+<div class="relative" x-data="barChart" x-on:mouseleave="hovered = null">
     <!-- Tooltip -->
     <div
         x-show="hovered"
@@ -81,3 +62,27 @@ const chartData = `{
         </template>
     </div>
 </div>
+
+<script>
+    document.addEventListener('alpine:init', () => {
+        window.Alpine.data('barChart', () => ({
+            hovered: null as Record<string, unknown> | null,
+            activeIndex: 0,
+            moveBar(event: KeyboardEvent, list: HTMLElement) {
+                if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+                const bars = Array.from(list.querySelectorAll<HTMLElement>('[role="listitem"]'));
+                if (!bars.length) return;
+                const current = Math.max(0, bars.indexOf(document.activeElement as HTMLElement));
+                let next = current;
+                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = Math.min(bars.length - 1, current + 1);
+                else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = Math.max(0, current - 1);
+                else if (event.key === 'Home') next = 0;
+                else if (event.key === 'End') next = bars.length - 1;
+                else return;
+                event.preventDefault();
+                this.activeIndex = next;
+                bars[next]?.focus();
+            }
+        }));
+    });
+</script>

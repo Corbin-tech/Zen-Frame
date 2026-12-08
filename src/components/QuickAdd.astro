@@ -327,7 +327,9 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                         this.$nextTick(() => { this.announce = message; });
                     } else {
                         this.notify(message);
-                        if (opener?.isConnected && opener.focus) opener.focus();
+                        if (opener && opener !== document.body && opener !== document.documentElement && opener.isConnected && opener.getClientRects().length > 0 && opener.focus) {
+                            opener.focus();
+                        }
                     }
                 });
             },

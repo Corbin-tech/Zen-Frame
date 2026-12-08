@@ -803,26 +803,19 @@ function createTodosStore() {
 
     // Zen mode: move a task behind the other open tasks so "Not now" rotates the
     // whole queue instead of starving tasks outside the current cluster or Inbox.
-    // When the task is its cluster's only open task, deferring it also counts as
-    // skipping that cluster; when only skipped clusters remain, those become visible again.
+    // When only skipped clusters remain, those become visible again.
     deferTaskInZen(taskId: string): void {
       const task = this.find(taskId);
       if (!task || task.isCluster || task.completed) return;
 
       const otherOpen = this.openTasks.filter(item => item.id !== taskId);
       if (otherOpen.length === 0) return;
-      const onlyOpenInCluster = task.parentId !== null
-        && !otherOpen.some(item => item.parentId === task.parentId);
       const items = this.items.filter(item => item.id !== taskId);
       const lastIndex = items.findIndex(item => item.id === otherOpen[otherOpen.length - 1].id);
       items.splice(lastIndex + 1, 0, task);
       if (task.startedAt) task.zenDeferredStart = task.startedAt;
       this.items = items;
 
-      if (onlyOpenInCluster && task.parentId) {
-        this.skipCluster(task.parentId);
-        return;
-      }
       const hasVisibleOther = otherOpen.some(item => !item.parentId || !this.skippedClusters.includes(item.parentId));
       if (!hasVisibleOther) this.skippedClusters = [];
       this.saveTodos();

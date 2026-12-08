@@ -718,7 +718,8 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
             this.announceStatus(`Marked ${title} ${wasDone ? 'not done' : 'done'}.`);
             this.$nextTick(() => {
                 if (el instanceof HTMLElement && el.isConnected && this.isVisible(el)) return;
-                if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return;
+                const active = document.activeElement;
+                if (active && active !== document.body && active !== document.documentElement && active.isConnected) return;
                 const movedRow = document.getElementById(`item-${task.id}`);
                 if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
                 else if (movedRow && this.isVisible(movedRow)) movedRow.focus();
@@ -732,7 +733,8 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
             const neighbor = this.neighborRow(el);
             this.$store.todos.deleteTodo(task.id);
             this.$nextTick(() => {
-                if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return;
+                const active = document.activeElement;
+                if (active && active !== document.body && active !== document.documentElement && active.isConnected) return;
                 if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
                 else this.focusManagerFallback(root);
             });

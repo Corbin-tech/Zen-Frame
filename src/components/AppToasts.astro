@@ -102,11 +102,9 @@ import Icon from './Icon.astro';
 
             release(toast, reason) {
                 const reasons = this.holds.get(toast.id);
-                if (reasons) {
-                    reasons.delete(reason);
-                    if (reasons.size > 0) return;
-                    this.holds.delete(toast.id);
-                }
+                if (!reasons || !reasons.delete(reason)) return;
+                if (reasons.size > 0) return;
+                this.holds.delete(toast.id);
                 if (!this.toasts.some(item => item.id === toast.id)) return;
                 toast.onResume?.();
                 this.scheduleDismiss(toast);

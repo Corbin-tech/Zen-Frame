@@ -756,6 +756,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                 this.returnFocus = null;
                 if (!restoreFocus) return;
                 this.$nextTick(() => {
+                    if (this.open) return;
                     const isVisible = (el: HTMLElement | null) => Boolean(
                         el && el !== document.body && el !== document.documentElement && el.isConnected && el.getClientRects().length > 0
                     );

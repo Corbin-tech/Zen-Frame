@@ -198,6 +198,43 @@ test("repeated Not now rotates through clustered and loose tasks instead of star
   expect(shown).toEqual([taskA.id, taskB.id, looseA.id, looseB.id, taskA.id]);
 });
 
+test("repeated Not now does not starve a single-task cluster alongside a multi-task cluster", () => {
+  const store = setupStore<{
+    items: Todo[];
+    skippedClusters: string[];
+    nextTask: Todo | null;
+    saveTodos(): void;
+    skipCluster(id: string): void;
+    deferTaskInZen(id: string): void;
+  }>();
+  const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" };
+  const singleCluster: Todo = { ...defaults, id: "cluster-single", todo: "Kitchen", isCluster: true };
+  const multiCluster: Todo = { ...defaults, id: "cluster-multi", todo: "Moving", isCluster: true };
+  const soloTask: Todo = { ...defaults, id: "solo", todo: "Pack dishes", parentId: singleCluster.id };
+  const multiA: Todo = { ...defaults, id: "multi-a", todo: "Reserve van", parentId: multiCluster.id };
+  const multiB: Todo = { ...defaults, id: "multi-b", todo: "Buy tape", parentId: multiCluster.id };
+  const loose: Todo = { ...defaults, id: "loose", todo: "Forward mail" };
+  store.items = [singleCluster, soloTask, multiCluster, multiA, multiB, loose];
+
+  const shown: string[] = [];
+  for (let count = 0; count < 5; count += 1) {
+    const current = store.nextTask;
+    if (!current) break;
+    shown.push(current.id);
+    store.deferTaskInZen(current.id);
+  }
+
+  expect(shown).toEqual([soloTask.id, multiA.id, multiB.id, loose.id, soloTask.id]);
+  expect(store.skippedClusters).toEqual([]);
+
+  // Deferring the only non-skipped task still resets explicitly skipped clusters
+  store.skippedClusters = [singleCluster.id, multiCluster.id];
+  expect(store.nextTask?.id).toBe(loose.id);
+  store.deferTaskInZen(loose.id);
+  expect(store.skippedClusters).toEqual([]);
+  expect(store.nextTask?.id).toBe(multiA.id);
+});
+
 function sharedTabs() {
   const data = new Map<string, string>();
   const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: vi.fn((key: string, value: string) => { data.set(key, value); }) };
