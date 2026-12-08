@@ -11,7 +11,7 @@ const name = data.recapName;
 
 <div
     x-data="recap"
-    x-on:open-recap.window="open($event.detail.month, $event.detail.fallbackFocus)"
+    x-on:open-recap.window="open($event.detail.month, $event.detail.fallbackFocus, $event.detail.opener)"
     x-on:overlay-opened.window="if (isOpen && $event.detail.name !== 'recap') { $event.detail.opener = focusTarget(); close(false); }"
     x-on:keydown.window="onKey($event)"
 >
@@ -330,7 +330,7 @@ const name = data.recapName;
                 return this.month ? formatMonth(this.month) : '';
             },
 
-            open(month, fallbackFocus = null) {
+            open(month, fallbackFocus = null, opener = null) {
                 const todos = this.$store.todos;
                 this.month = month;
                 this.slides = buildSlides(month, {
@@ -349,7 +349,8 @@ const name = data.recapName;
                 const opened = { name: 'recap' };
                 window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
                 const activeEl = document.activeElement;
-                this.returnFocus = opened.opener || (activeEl && activeEl !== document.body && activeEl !== document.documentElement ? activeEl : null);
+                const activeOpener = activeEl && activeEl !== document.body && activeEl !== document.documentElement ? activeEl : null;
+                this.returnFocus = opened.opener || opener || activeOpener;
                 this.fallbackFocus = fallbackFocus || null;
                 this.isOpen = true;
                 setScrollLock('recap', true);
@@ -370,8 +371,11 @@ const name = data.recapName;
             },
 
             focusTarget() {
-                if (this.returnFocus?.isConnected && this.returnFocus.checkVisibility?.()) return this.returnFocus;
-                if (this.fallbackFocus?.isConnected && this.fallbackFocus.checkVisibility?.()) return this.fallbackFocus;
+                const isVisible = el => Boolean(el?.isConnected && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0));
+                const seen = Boolean(this.month && this.$store.settings.recapSeenMonths.includes(this.month));
+                if (seen && this.fallbackFocus?.isConnected) return this.fallbackFocus;
+                if (isVisible(this.returnFocus)) return this.returnFocus;
+                if (isVisible(this.fallbackFocus)) return this.fallbackFocus;
                 return null;
             },
 
@@ -382,7 +386,9 @@ const name = data.recapName;
                 const target = restoreFocus ? this.focusTarget() : null;
                 this.returnFocus = null;
                 this.fallbackFocus = null;
-                target?.focus?.();
+                if (target?.focus) this.$nextTick(() => {
+                    if (!this.isOpen && target.isConnected) target.focus();
+                });
             },
 
             next() {

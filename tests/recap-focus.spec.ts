@@ -37,7 +37,7 @@ async function seedCompletedTask(page: import('@playwright/test').Page) {
     sessionStorage.setItem('seeded', '1');
     localStorage.clear();
     localStorage.setItem('todos', JSON.stringify([
-      { id: 'sample', text: 'Ship a feature', completed: true, completedAt: '2026-06-16T12:00:00.000Z', isCluster: false }
+      { id: 'sample', todo: 'Ship a feature', completed: true, completedAt: '2026-06-16T12:00:00.000Z', isCluster: false, isPinned: false, parentId: null }
     ]));
   });
 }
@@ -110,5 +110,42 @@ test('overlay opened over a watched recap hands focus return to the Replay butto
 
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
+  await expect(replay).toBeFocused();
+});
+
+test('closing recap opened without button focus (Safari pointer click) restores Play early and Replay after watching', async ({ page }) => {
+  await seedCompletedTask(page);
+  await page.goto('/');
+  await openView(page, 'insights');
+
+  const play = page.getByRole('button', { name: 'Play Stillpoint', exact: true });
+  const replay = page.getByRole('button', { name: 'Replay', exact: true });
+  const dialog = page.getByRole('dialog', { name: /Stillpoint/ });
+
+  // Simulate pointer click that leaves document.activeElement on document.body
+  await play.evaluate((btn) => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    btn.click();
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(play).toBeFocused();
+
+  // Watch to the final slide after a non-focusing click -> must restore focus to Replay
+  await play.evaluate((btn) => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    btn.click();
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Pause', exact: true }).click();
+  const watchAgain = dialog.getByRole('button', { name: 'Watch again' });
+  for (let i = 0; i < 10 && !(await watchAgain.isVisible()); i++) {
+    await page.keyboard.press('ArrowRight');
+  }
+  await expect(watchAgain).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
   await expect(replay).toBeFocused();
 });
