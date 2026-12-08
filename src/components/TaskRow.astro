@@ -18,7 +18,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
     x-data="taskRow($store.todos)"
     x-drag-task="task.id"
     x-task-drop="taskMove($taskId, rowTarget(task, $clientY > $el.getBoundingClientRect().top + $el.offsetHeight / 2))"
-    x-on:task-dragover="dropEdge = $event.detail.clientY > $el.getBoundingClientRect().top + $el.offsetHeight / 2 ? 'bottom' : 'top'"
+    x-on:task-dragover="dropEdge = sortBy === 'manual' ? ($event.detail.clientY > $el.getBoundingClientRect().top + $el.offsetHeight / 2 ? 'bottom' : 'top') : null"
     x-on:task-dragleave="dropEdge = null"
     x-on:keydown.self="rowKeydown($event, task)"
     x-on:task-row-menu.window="if (menuOpen && $event.detail.id !== task.id) closeMenu(false)"

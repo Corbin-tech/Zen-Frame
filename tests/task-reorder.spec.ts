@@ -155,6 +155,7 @@ test('dragging a task under Carried over first blocks same-cluster reorder but a
   const overdueHandle = inbox.locator('.task-item[data-task-id="t-overdue"] [data-drag-handle]');
   const undatedRow = inbox.locator('.task-item[data-task-id="t-undated"]');
   const undatedBox = await undatedRow.boundingBox();
+  expect(undatedBox).not.toBeNull();
   await overdueHandle.dragTo(undatedRow, {
     targetPosition: { x: undatedBox!.width / 2, y: undatedBox!.height - 4 }
   });
