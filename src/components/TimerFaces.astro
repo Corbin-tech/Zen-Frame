@@ -97,16 +97,29 @@ const nixieLayouts = [
         breakDotX: 299,
     },
 ];
+interface Props {
+    // Unique prefix for SVG <defs> IDs when TimerFaces is mounted on multiple tabs at once.
+    idPrefix?: string;
+    // Compact sizing for the Focus > Next step side column.
+    compact?: boolean;
+}
+
+const { idPrefix = 'tf', compact = false } = Astro.props;
+const id = (name: string) => `${idPrefix}-${name}`;
+const url = (name: string) => `url(#${idPrefix}-${name})`;
 const numerals = Array.from({ length: 10 }, (_, n) => n);
 ---
 
-<div class="w-full flex flex-col items-center mb-8" x-show="$store.settings.timerStyle !== 'classic'">
+<div
+    class:list={['w-full flex flex-col items-center', compact ? 'tf-compact' : 'mb-8']}
+    x-show="$store.settings.timerStyle !== 'classic'"
+>
     <p class="sr-only" role="timer" x-text="`${Math.floor($store.pomoState.timeLeft / 60)} minutes ${$store.pomoState.timeLeft % 60} seconds left`"></p>
 
     <!-- Chess clock. Hitting the raised button hands over to the other phase. -->
     <template x-if="$store.settings.timerStyle === 'chess'">
         <div
-            class="w-full max-w-[22rem]"
+            class:list={['w-full', compact ? 'max-w-[15rem] sm:w-[15rem]' : 'max-w-[22rem]']}
             x-data="{
                 secs(isBreak) {
                     const pomo = this.$store.pomoState;
@@ -127,43 +140,43 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
         >
             <svg viewBox="0 0 320 236" class="w-full h-auto" aria-hidden="true">
                 <defs>
-                    <linearGradient id="tf-wood" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('wood')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#9a6237" />
                         <stop offset="0.5" stop-color="#7a4520" />
                         <stop offset="1" stop-color="#4e2a12" />
                     </linearGradient>
-                    <linearGradient id="tf-brass" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('brass')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#fbeab0" />
                         <stop offset="0.45" stop-color="#d4ad55" />
                         <stop offset="1" stop-color="#8f6a22" />
                     </linearGradient>
-                    <linearGradient id="tf-bezel" x1="0" y1="0" x2="1" y2="1">
+                    <linearGradient id={id('bezel')} x1="0" y1="0" x2="1" y2="1">
                         <stop offset="0" stop-color="#fff1c4" />
                         <stop offset="0.5" stop-color="#c79a3e" />
                         <stop offset="1" stop-color="#7d5a1b" />
                     </linearGradient>
-                    <radialGradient id="tf-dial" cx="0.45" cy="0.4" r="0.65">
+                    <radialGradient id={id('dial')} cx="0.45" cy="0.4" r="0.65">
                         <stop offset="0" stop-color="#fffdf7" />
                         <stop offset="0.8" stop-color="#f4ecd9" />
                         <stop offset="1" stop-color="#e2d5b8" />
                     </radialGradient>
-                    <linearGradient id="tf-chrome" x1="0" y1="0" x2="1" y2="0">
+                    <linearGradient id={id('chrome')} x1="0" y1="0" x2="1" y2="0">
                         <stop offset="0" stop-color="#9ca3af" />
                         <stop offset="0.35" stop-color="#f3f4f6" />
                         <stop offset="1" stop-color="#6b7280" />
                     </linearGradient>
-                    <linearGradient id="tf-cap" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('cap')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#4b5563" />
                         <stop offset="1" stop-color="#111827" />
                     </linearGradient>
-                    <filter id="tf-soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="4" /></filter>
-                    <filter id="tf-chess-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" /></filter>
-                    <clipPath id="tf-case-clip">
+                    <filter id={id('soft')} x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="4" /></filter>
+                    <filter id={id('chess-glow')} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" /></filter>
+                    <clipPath id={id('case-clip')}>
                         <path d="M44 64 H276 Q290 64 292 78 L311 206 Q313 220 299 220 H21 Q7 220 9 206 L28 78 Q30 64 44 64 Z" />
                     </clipPath>
                 </defs>
 
-                <ellipse cx="160" cy="226" rx="150" ry="6" fill="#000" opacity="0.3" filter="url(#tf-soft)" />
+                <ellipse cx="160" cy="226" rx="150" ry="6" fill="#000" opacity="0.3" filter={url('soft')} />
 
                 {chessSides.map(side => (
                     <g
@@ -172,16 +185,16 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                         x-bind:class="$store.pomoState.isBreak === isBreak ? 'cursor-pointer' : 'tf-plunger-down'"
                         x-on:click="$store.pomoState.isBreak === isBreak && handOver()"
                     >
-                        <rect x={side.cx - 6} y="32" width="12" height="34" fill="url(#tf-chrome)" />
-                        <rect x={side.cx - 32} y="18" width="64" height="16" rx="8" fill="url(#tf-cap)" />
+                        <rect x={side.cx - 6} y="32" width="12" height="34" fill={url('chrome')} />
+                        <rect x={side.cx - 32} y="18" width="64" height="16" rx="8" fill={url('cap')} />
                         <rect x={side.cx - 26} y="20.5" width="40" height="3" rx="1.5" fill="#fff" opacity="0.22" />
                     </g>
                 ))}
                 {chessSides.map(side => <rect x={side.cx - 12} y="60" width="24" height="6" rx="2" fill="#1f130a" />)}
 
                 <!-- Lacquered case, wider at the base like a real chess clock -->
-                <path d="M44 64 H276 Q290 64 292 78 L311 206 Q313 220 299 220 H21 Q7 220 9 206 L28 78 Q30 64 44 64 Z" fill="url(#tf-wood)" />
-                <g clip-path="url(#tf-case-clip)" fill="none" stroke="#2e1606" stroke-width="1.2" opacity="0.22">
+                <path d="M44 64 H276 Q290 64 292 78 L311 206 Q313 220 299 220 H21 Q7 220 9 206 L28 78 Q30 64 44 64 Z" fill={url('wood')} />
+                <g clip-path={url('case-clip')} fill="none" stroke="#2e1606" stroke-width="1.2" opacity="0.22">
                     {woodGrain.map(d => <path d={d} />)}
                 </g>
                 <path d="M44 65.5 H276 Q288 65.5 290.5 78" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1.5" />
@@ -189,7 +202,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
 
                 <!-- Running lamp between the dials -->
                 <circle cx="160" cy={CHESS_CY} r="5" fill="#1c1009" />
-                <circle cx="160" cy={CHESS_CY} r="3.5" fill="currentColor" class="text-teal-400" filter="url(#tf-chess-glow)" x-show="$store.pomoState.isRunning" />
+                <circle cx="160" cy={CHESS_CY} r="3.5" fill="currentColor" class="text-teal-400" filter={url('chess-glow')} x-show="$store.pomoState.isRunning" />
                 <circle cx="160" cy={CHESS_CY} r="3" fill="currentColor" x-bind:class="$store.pomoState.isRunning ? 'text-teal-300' : 'text-stone-600'" />
 
                 {chessSides.map(side => (
@@ -197,16 +210,16 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                         <circle cx={side.cx} cy={CHESS_CY} r="60" fill="#000" opacity="0.28" />
                         <circle
                             cx={side.cx} cy={CHESS_CY} r="56" fill="none" stroke="currentColor" stroke-width="5"
-                            class="text-teal-400 transition-opacity duration-500" filter="url(#tf-chess-glow)"
+                            class="text-teal-400 transition-opacity duration-500" filter={url('chess-glow')}
                             x-bind:opacity="active && $store.pomoState.isRunning ? 0.9 : 0"
                         />
-                        <circle cx={side.cx} cy={CHESS_CY} r="52" fill="url(#tf-dial)" stroke="url(#tf-bezel)" stroke-width="6" />
+                        <circle cx={side.cx} cy={CHESS_CY} r="52" fill={url('dial')} stroke={url('bezel')} stroke-width="6" />
                         <circle cx={side.cx} cy={CHESS_CY} r="48.5" fill="none" stroke="#000" stroke-opacity="0.15" stroke-width="1" />
                         {minutes.map(m => {
                             const tick = dialTick(side.cx, CHESS_CY, m);
                             return <line x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} stroke="#2f2a23" stroke-width={tick.major ? 2 : 0.7} stroke-linecap="round" />;
                         })}
-                        <g font-size="9.5" font-family="ui-serif, Georgia, serif" font-weight="600" fill="#3a332a" text-anchor="middle" dominant-baseline="central">
+                        <g font-size="9.5" font-family="ui-serif, Georgia, serif" font-weight="600" fill="#3a332a" stroke="none" text-anchor="middle" dominant-baseline="central">
                             {dialNumerals(side.cx, CHESS_CY).map(numeral => <text x={numeral.x} y={numeral.y}>{numeral.n}</text>)}
                         </g>
                         <!-- The flag rises as the minute hand nears twelve -->
@@ -224,16 +237,16 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                             <line x1={side.cx} y1={CHESS_CY + 12} x2={side.cx} y2={CHESS_CY - 45} stroke="#c81e1e" stroke-width="1.1" stroke-linecap="round" />
                             <circle cx={side.cx} cy={CHESS_CY + 10} r="2.4" fill="#c81e1e" />
                         </g>
-                        <circle cx={side.cx} cy={CHESS_CY} r="4.2" fill="url(#tf-bezel)" />
+                        <circle cx={side.cx} cy={CHESS_CY} r="4.2" fill={url('bezel')} />
                         <circle cx={side.cx} cy={CHESS_CY} r="1.4" fill="#3b2a10" />
                         <!-- Glass reflection -->
                         <path d={`M${side.cx - 38} ${CHESS_CY - 16} A42 42 0 0 1 ${side.cx + 14} ${CHESS_CY - 40}`} fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.35" />
 
                         <!-- Brass name plate with the time left -->
-                        <rect x={side.cx - 46} y="188" width="92" height="22" rx="4" fill="url(#tf-brass)" stroke="#6b4f19" stroke-width="0.8" x-bind:opacity="active ? 1 : 0.75" />
-                        <text x={side.cx - 39} y="202" font-size="7.5" font-weight="700" letter-spacing="1.5" fill="#5c4414">{side.label}</text>
+                        <rect x={side.cx - 46} y="188" width="92" height="22" rx="4" fill={url('brass')} stroke="#6b4f19" stroke-width="0.8" x-bind:opacity="active ? 1 : 0.75" />
+                        <text x={side.cx - 39} y="202" font-size="7.5" font-weight="700" letter-spacing="1.5" fill="#5c4414" stroke="none">{side.label}</text>
                         <text
-                            x={side.cx + 39} y="203.5" text-anchor="end" x-bind:font-size="secs(isBreak) >= 6000 ? 10.5 : 12.5" font-family="ui-monospace, monospace" font-weight="700" fill="#2b1d07"
+                            x={side.cx + 39} y="203.5" text-anchor="end" x-bind:font-size="secs(isBreak) >= 6000 ? 10.5 : 12.5" font-family="ui-monospace, monospace" font-weight="700" fill="#2b1d07" stroke="none"
                             x-text="clock(secs(isBreak))"
                         ></text>
                     </g>
@@ -245,7 +258,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
     <!-- Apple kitchen timer: the top half turns so the minutes left sit over the pointer -->
     <template x-if="$store.settings.timerStyle === 'apple'">
         <div
-            class="w-full max-w-[18rem]"
+            class:list={['w-full', compact ? 'max-w-[11.5rem] sm:w-[11.5rem]' : 'max-w-[18rem]']}
             x-data="{
                 mark(m) {
                     const angle = (m - this.$store.pomoState.timeLeft / 60) * Math.PI / 30;
@@ -259,14 +272,14 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
         >
             <svg viewBox="0 0 300 300" class="w-full h-auto" aria-hidden="true">
                 <defs>
-                    <radialGradient id="tf-apple" cx="0.38" cy="0.32" r="0.75">
+                    <radialGradient id={id('apple')} cx="0.38" cy="0.32" r="0.75">
                         <stop offset="0" stop-color="#f87171" />
                         <stop offset="0.55" stop-color="#dc2626" />
                         <stop offset="1" stop-color="#991b1b" />
                     </radialGradient>
                 </defs>
                 <ellipse cx="150" cy="286" rx="92" ry="8" fill="#000" opacity="0.12" />
-                <path d="M150 92 C128 72 60 70 46 140 C34 205 82 278 122 278 C136 278 142 270 150 270 C158 270 164 278 178 278 C218 278 266 205 254 140 C240 70 172 72 150 92 Z" fill="url(#tf-apple)" />
+                <path d="M150 92 C128 72 60 70 46 140 C34 205 82 278 122 278 C136 278 142 270 150 270 C158 270 164 278 178 278 C218 278 266 205 254 140 C240 70 172 72 150 92 Z" fill={url('apple')} />
                 <path d="M150 94 C150 76 152 62 160 50" fill="none" stroke="#713f12" stroke-width="7" stroke-linecap="round" />
                 <path d="M156 70 C170 46 200 44 214 52 C200 74 176 80 156 70 Z" fill="#16a34a" />
                 <path d="M158 69 C176 60 192 56 210 53" fill="none" stroke="#14532d" stroke-width="1.5" opacity="0.6" />
@@ -279,25 +292,25 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                 {minutes.map(m => (
                     <g x-bind:transform={`mark(${m}).transform`} x-bind:opacity={`mark(${m}).opacity`}>
                         <line x1="0" y1={m % 5 ? 2 : -2} x2="0" y2="8" stroke="#fff7ed" stroke-width={m % 5 ? 1.2 : 2.4} />
-                        {m % 5 === 0 && <text y="-6" text-anchor="middle" font-size="15" font-weight="800" fill="#fff7ed">{m}</text>}
+                        {m % 5 === 0 && <text y="-6" text-anchor="middle" font-size="15" font-weight="800" fill="#fff7ed" stroke="none">{m}</text>}
                     </g>
                 ))}
 
                 <path d="M142 214 L150 201 L158 214 Z" fill="#fff7ed" />
             </svg>
-            <p class="-mt-2 text-center text-2xl font-mono font-bold text-gray-800 dark:text-white" x-text="$store.pomoState.formattedTime"></p>
+            <p class:list={['-mt-2 text-center font-mono font-bold text-gray-800 dark:text-white', compact ? 'text-xl' : 'text-2xl']} x-text="$store.pomoState.formattedTime"></p>
         </div>
     </template>
 
     <!-- Cat: a calico. Eyes follow the seconds and the tail swings while the timer runs; it naps when paused. -->
     <template x-if="$store.settings.timerStyle === 'cat'">
-        <div class="w-full max-w-[18rem]" x-data="{ get awake() { return this.$store.pomoState.isRunning } }">
+        <div class:list={['w-full', compact ? 'max-w-[12rem] sm:w-[12rem]' : 'max-w-[18rem]']} x-data="{ get awake() { return this.$store.pomoState.isRunning } }">
             <svg viewBox="0 0 300 300" class="tf-cat w-full h-auto" aria-hidden="true">
                 <defs>
                     <!-- Copies of the body and head outlines, so the patches can't spill past them.
                          If the body path or head circle below changes, change these to match. -->
-                    <clipPath id="tf-cat-body-clip"><path d="M100 172 C68 205 60 285 94 292 L206 292 C240 285 232 205 200 172 Z" /></clipPath>
-                    <clipPath id="tf-cat-head-clip"><circle cx="150" cy="110" r="70" /></clipPath>
+                    <clipPath id={id('cat-body-clip')}><path d="M100 172 C68 205 60 285 94 292 L206 292 C240 285 232 205 200 172 Z" /></clipPath>
+                    <clipPath id={id('cat-head-clip')}><circle cx="150" cy="110" r="70" /></clipPath>
                 </defs>
 
                 <!-- Tail: white with a black band and an orange tip. Every layer is in the swinging group. -->
@@ -310,7 +323,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
 
                 <!-- Body: an orange patch on the shoulder, a black one on the hip -->
                 <path d="M100 172 C68 205 60 285 94 292 L206 292 C240 285 232 205 200 172 Z" class="tf-cat-base" />
-                <g clip-path="url(#tf-cat-body-clip)">
+                <g clip-path={url('cat-body-clip')}>
                     <ellipse cx="84" cy="212" rx="34" ry="36" class="tf-cat-orange" />
                     <ellipse cx="226" cy="262" rx="30" ry="34" class="tf-cat-black" />
                 </g>
@@ -324,7 +337,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                     class="text-teal-500" transform="rotate(-90 150 240)"
                     stroke-dasharray="301.6" x-bind:stroke-dashoffset="301.6 - 301.6 * $store.pomoState.percentComplete / 100"
                 />
-                <text x="150" y="249" text-anchor="middle" x-bind:font-size="$store.pomoState.minutesText.length > 2 ? 21 : 25" font-weight="800" font-family="ui-monospace, monospace" fill="#7c2d12"
+                <text x="150" y="249" text-anchor="middle" x-bind:font-size="$store.pomoState.minutesText.length > 2 ? 21 : 25" font-weight="800" font-family="ui-monospace, monospace" fill="#7c2d12" stroke="none"
                     x-text="$store.pomoState.formattedTime"></text>
 
                 <ellipse cx="118" cy="291" rx="22" ry="9" class="tf-cat-base" />
@@ -336,7 +349,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                 <path d="M210 76 L214 20 L166 50 Z" class="tf-cat-black" />
                 <path d="M96 64 L94 32 L122 50 Z M204 64 L206 32 L178 50 Z" fill="#f9a8b4" stroke="none" />
                 <circle cx="150" cy="110" r="70" class="tf-cat-base" />
-                <g clip-path="url(#tf-cat-head-clip)">
+                <g clip-path={url('cat-head-clip')}>
                     <path d="M146 30 C148 62 145 92 142 106 C138 118 128 121 120 119 C108 116 94 108 76 96 L60 90 L60 30 Z" class="tf-cat-orange" />
                     <path d="M162 30 C158 60 157 92 158 106 C162 118 172 121 180 119 C192 116 206 110 226 100 L240 96 L240 30 Z" class="tf-cat-black" />
                 </g>
@@ -363,8 +376,8 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                     <path d="M107 100 Q122 111 137 100" fill="none" stroke="#7c2d12" stroke-width="3" stroke-linecap="round" />
                     <!-- The right eye is on the black patch, so its closed line is light -->
                     <path d="M163 100 Q178 111 193 100" fill="none" stroke="#f1ede4" stroke-width="3" stroke-linecap="round" />
-                    <text x="214" y="56" font-size="16" font-weight="700" fill="currentColor" class="tf-zzz text-gray-500 dark:text-gray-400">z</text>
-                    <text x="230" y="38" font-size="21" font-weight="700" fill="currentColor" class="tf-zzz text-gray-500 dark:text-gray-400" style="animation-delay: 1s">z</text>
+                    <text x="214" y="56" font-size="16" font-weight="700" fill="currentColor" stroke="none" class="tf-zzz text-gray-500 dark:text-gray-400">z</text>
+                    <text x="230" y="38" font-size="21" font-weight="700" fill="currentColor" stroke="none" class="tf-zzz text-gray-500 dark:text-gray-400" style="animation-delay: 1s">z</text>
                 </g>
             </svg>
         </div>
@@ -373,7 +386,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
     <!-- Digital: a seven-segment display in the accent color -->
     <template x-if="$store.settings.timerStyle === 'digital'">
         <div
-            class="w-full max-w-[22rem]"
+            class:list={['w-full', compact ? 'max-w-[15rem] sm:w-[15rem]' : 'max-w-[22rem]']}
             x-data="{
                 segmentsFor: ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'],
                 lit(i, segment) {
@@ -385,7 +398,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
             <template x-if={layout.cond}>
             <svg viewBox={`0 0 ${layout.width} 170`} class="w-full h-auto" aria-hidden="true">
                 <defs>
-                    <filter id="tf-led-glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <filter id={id('led-glow')} x="-20%" y="-20%" width="140%" height="140%">
                         <feGaussianBlur stdDeviation="2.5" result="blur" />
                         <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
                     </filter>
@@ -393,13 +406,13 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                 <rect width={layout.width} height="170" rx="22" fill="#1e293b" />
                 <rect x="12" y="12" width={layout.innerWidth} height="146" rx="12" fill="#04080a" />
 
-                <g class="text-teal-400" fill="currentColor" font-size="9" font-weight="700" letter-spacing="1.5" font-family="ui-monospace, monospace">
+                <g class="text-teal-400" fill="currentColor" stroke="none" font-size="9" font-weight="700" letter-spacing="1.5" font-family="ui-monospace, monospace">
                     <text x="35" y="31" x-bind:opacity="$store.pomoState.isBreak ? 0.15 : 1">FOCUS</text>
                     <text x="85" y="31" x-bind:opacity="$store.pomoState.isBreak ? 1 : 0.15">BREAK</text>
                     <text x={layout.statusX} y="31" text-anchor="end" x-text="$store.pomoState.isRunning ? '▶ RUN' : '❚❚ PAUSE'"></text>
                 </g>
 
-                <g class="text-teal-400" fill="currentColor" filter="url(#tf-led-glow)">
+                <g class="text-teal-400" fill="currentColor" filter={url('led-glow')}>
                     {layout.digitX.map((x, i) => (
                         <g transform={`translate(${x + 5} 42) skewX(-6)`}>
                             {Object.entries(segments).map(([name, points]) => (
@@ -423,82 +436,82 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
 
     <!-- Nixie tubes: neon digits glowing in glass, with every unlit cathode faintly visible -->
     <template x-if="$store.settings.timerStyle === 'nixie'">
-        <div class="w-full max-w-[22rem]">
+        <div class:list={['w-full', compact ? 'max-w-[15rem] sm:w-[15rem]' : 'max-w-[22rem]']}>
             {nixieLayouts.map(layout => (
             <template x-if={layout.cond}>
             <svg viewBox={`0 0 ${layout.width} 236`} class="w-full h-auto" aria-hidden="true">
                 <defs>
-                    <filter id="tf-neon" x="-50%" y="-50%" width="200%" height="200%">
+                    <filter id={id('neon')} x="-50%" y="-50%" width="200%" height="200%">
                         <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="near" />
                         <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="far" />
                         <feMerge><feMergeNode in="far" /><feMergeNode in="near" /><feMergeNode in="SourceGraphic" /></feMerge>
                     </filter>
-                    <filter id="tf-neon-wide" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
-                    <filter id="tf-nixie-soft" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5" /></filter>
-                    <linearGradient id="tf-glass" x1="0" y1="0" x2="1" y2="0">
+                    <filter id={id('neon-wide')} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" /></filter>
+                    <filter id={id('nixie-soft')} x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5" /></filter>
+                    <linearGradient id={id('glass')} x1="0" y1="0" x2="1" y2="0">
                         <stop offset="0" stop-color="#fff" stop-opacity="0.2" />
                         <stop offset="0.12" stop-color="#fff" stop-opacity="0.05" />
                         <stop offset="0.5" stop-color="#fff" stop-opacity="0.01" />
                         <stop offset="0.88" stop-color="#fff" stop-opacity="0.04" />
                         <stop offset="1" stop-color="#fff" stop-opacity="0.18" />
                     </linearGradient>
-                    <linearGradient id="tf-glass-edge" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('glass-edge')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#fff" stop-opacity="0.45" />
                         <stop offset="1" stop-color="#fff" stop-opacity="0.12" />
                     </linearGradient>
-                    <radialGradient id="tf-tube-glow" cx="0.5" cy="0.55" r="0.55">
+                    <radialGradient id={id('tube-glow')} cx="0.5" cy="0.55" r="0.55">
                         <stop offset="0" stop-color="#ff7a1a" stop-opacity="0.28" />
                         <stop offset="1" stop-color="#ff7a1a" stop-opacity="0" />
                     </radialGradient>
-                    <radialGradient id="tf-getter" cx="0.5" cy="0.3" r="0.7">
+                    <radialGradient id={id('getter')} cx="0.5" cy="0.3" r="0.7">
                         <stop offset="0" stop-color="#e5e7eb" stop-opacity="0.55" />
                         <stop offset="1" stop-color="#6b7280" stop-opacity="0.05" />
                     </radialGradient>
-                    <linearGradient id="tf-socket" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('socket')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#2a2520" />
                         <stop offset="1" stop-color="#0c0a08" />
                     </linearGradient>
-                    <linearGradient id="tf-walnut" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('walnut')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#7a4b2a" />
                         <stop offset="1" stop-color="#3b2314" />
                     </linearGradient>
-                    <radialGradient id="tf-backdrop" cx="0.5" cy="0.45" r="0.7">
+                    <radialGradient id={id('backdrop')} cx="0.5" cy="0.45" r="0.7">
                         <stop offset="0" stop-color="#241812" />
                         <stop offset="1" stop-color="#0a0706" />
                     </radialGradient>
-                    <pattern id="tf-mesh" width="5" height="8.66" patternUnits="userSpaceOnUse">
+                    <pattern id={id('mesh')} width="5" height="8.66" patternUnits="userSpaceOnUse">
                         <path d="M0 0 L2.5 1.44 L2.5 4.33 L0 5.77 M5 0 L2.5 1.44 M2.5 4.33 L5 5.77 M0 5.77 L0 8.66 M5 5.77 L5 8.66" fill="none" stroke="#c9a77c" stroke-width="0.35" />
                     </pattern>
                 </defs>
-                <rect width={layout.width} height="236" rx="22" fill="url(#tf-backdrop)" />
+                <rect width={layout.width} height="236" rx="22" fill={url('backdrop')} />
 
                 <!-- Walnut base with a brass trim -->
-                <rect x="10" y="186" width={layout.baseWidth} height="38" rx="9" fill="url(#tf-walnut)" />
+                <rect x="10" y="186" width={layout.baseWidth} height="38" rx="9" fill={url('walnut')} />
                 <rect x="10" y="186" width={layout.baseWidth} height="2.5" fill="#d4ad55" opacity="0.8" />
                 <rect x="10" y="221" width={layout.baseWidth} height="3" rx="1.5" fill="#000" opacity="0.3" />
-                {layout.tubeX.map(x => <ellipse cx={x + 31} cy="190" rx="34" ry="6" fill="#ff7a1a" opacity="0.35" filter="url(#tf-nixie-soft)" />)}
+                {layout.tubeX.map(x => <ellipse cx={x + 31} cy="190" rx="34" ry="6" fill="#ff7a1a" opacity="0.35" filter={url('nixie-soft')} />)}
 
                 {layout.tubeX.map((x, i) => (
                     <g>
                         <!-- Warm light filling the glass -->
-                        <path d={`M${x} 58 A31 31 0 0 1 ${x + 62} 58 V172 H${x} Z`} fill="url(#tf-tube-glow)" />
-                        <g font-size="80" font-weight="200" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif">
+                        <path d={`M${x} 58 A31 31 0 0 1 ${x + 62} 58 V172 H${x} Z`} fill={url('tube-glow')} />
+                        <g font-size="80" font-weight="200" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" stroke="none">
                             {numerals.map(n => <text x={x + 31} y="141" fill="#a08c76" opacity="0.2">{n}</text>)}
                             <g class="tf-nixie-lit">
-                                <text x={x + 31} y="141" fill="none" stroke="#ff5a00" stroke-width="6" opacity="0.8" filter="url(#tf-neon-wide)" x-text={`$store.pomoState.digits[${i}]`}></text>
-                                <text x={x + 31} y="141" fill="#ffb15e" stroke="#ff8a2a" stroke-width="1" filter="url(#tf-neon)" x-text={`$store.pomoState.digits[${i}]`}></text>
-                                <text x={x + 31} y="141" fill="#fff3df" x-text={`$store.pomoState.digits[${i}]`}></text>
+                                <text x={x + 31} y="141" fill="none" stroke="#ff5a00" stroke-width="6" opacity="0.8" filter={url('neon-wide')} x-text={`$store.pomoState.digits[${i}]`}></text>
+                                <text x={x + 31} y="141" fill="#ffb15e" stroke="#ff8a2a" stroke-width="1" filter={url('neon')} x-text={`$store.pomoState.digits[${i}]`}></text>
+                                <text x={x + 31} y="141" fill="#fff3df" stroke="none" x-text={`$store.pomoState.digits[${i}]`}></text>
                             </g>
                         </g>
                         <!-- Anode mesh, glass, getter spot and exhaust tip -->
-                        <path d={`M${x + 3} 60 A28 28 0 0 1 ${x + 59} 60 V168 H${x + 3} Z`} fill="url(#tf-mesh)" opacity="0.3" />
-                        <ellipse cx={x + 31} cy="38" rx="18" ry="8" fill="url(#tf-getter)" />
+                        <path d={`M${x + 3} 60 A28 28 0 0 1 ${x + 59} 60 V168 H${x + 3} Z`} fill={url('mesh')} opacity="0.3" />
+                        <ellipse cx={x + 31} cy="38" rx="18" ry="8" fill={url('getter')} />
                         <path d={`M${x + 27} 28 Q${x + 27} 20 ${x + 31} 19 Q${x + 35} 20 ${x + 35} 28 Z`} fill="#fff" opacity="0.18" />
-                        <path d={`M${x} 58 A31 31 0 0 1 ${x + 62} 58 V172 H${x} Z`} fill="url(#tf-glass)" stroke="url(#tf-glass-edge)" stroke-width="1.2" />
+                        <path d={`M${x} 58 A31 31 0 0 1 ${x + 62} 58 V172 H${x} Z`} fill={url('glass')} stroke={url('glass-edge')} stroke-width="1.2" />
                         <path d={`M${x + 7} 160 V60 A24 24 0 0 1 ${x + 18} 39`} fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity="0.2" />
                         <path d={`M${x + 55} 70 V150`} stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.1" />
                         <!-- Bakelite socket -->
-                        <rect x={x - 2} y="168" width="66" height="20" rx="5" fill="url(#tf-socket)" />
+                        <rect x={x - 2} y="168" width="66" height="20" rx="5" fill={url('socket')} />
                         <rect x={x - 2} y="168" width="66" height="2" rx="1" fill="#fff" opacity="0.12" />
                     </g>
                 ))}
@@ -506,20 +519,20 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                 <!-- Colon: two small neon bulbs -->
                 {[94, 134].map(cy => (
                     <g>
-                        <rect x={layout.colonX - 7} y={cy - 9} width="14" height="18" rx="7" fill="url(#tf-glass)" stroke="url(#tf-glass-edge)" stroke-width="0.8" />
+                        <rect x={layout.colonX - 7} y={cy - 9} width="14" height="18" rx="7" fill={url('glass')} stroke={url('glass-edge')} stroke-width="0.8" />
                         <circle cx={layout.colonX} cy={cy} r="3.4" fill="#4a3a2c" />
                     </g>
                 ))}
-                <g fill="#ffb066" filter="url(#tf-neon)" x-bind:opacity="!$store.pomoState.isRunning || $store.pomoState.timeLeft % 2 ? 1 : 0.1">
+                <g fill="#ffb066" filter={url('neon')} x-bind:opacity="!$store.pomoState.isRunning || $store.pomoState.timeLeft % 2 ? 1 : 0.1">
                     <circle cx={layout.colonX} cy="94" r="3.4" />
                     <circle cx={layout.colonX} cy="134" r="3.4" />
                 </g>
 
-                <g font-size="8" font-weight="700" letter-spacing="2.5" text-anchor="middle" font-family="ui-monospace, monospace">
+                <g font-size="8" font-weight="700" letter-spacing="2.5" text-anchor="middle" font-family="ui-monospace, monospace" stroke="none">
                     <text x={layout.focusTextX} y="211" fill="#f0d9b5" x-bind:opacity="$store.pomoState.isBreak ? 0.3 : 0.95">FOCUS</text>
                     <text x={layout.breakTextX} y="211" fill="#f0d9b5" x-bind:opacity="$store.pomoState.isBreak ? 0.95 : 0.3">BREAK</text>
-                    <circle cx={layout.focusDotX} cy="208" r="2.2" fill="#ff8a2a" filter="url(#tf-neon)" x-show="!$store.pomoState.isBreak" />
-                    <circle cx={layout.breakDotX} cy="208" r="2.2" fill="#ff8a2a" filter="url(#tf-neon)" x-show="$store.pomoState.isBreak" />
+                    <circle cx={layout.focusDotX} cy="208" r="2.2" fill="#ff8a2a" filter={url('neon')} x-show="!$store.pomoState.isBreak" />
+                    <circle cx={layout.breakDotX} cy="208" r="2.2" fill="#ff8a2a" filter={url('neon')} x-show="$store.pomoState.isBreak" />
                 </g>
             </svg>
             </template>
@@ -537,7 +550,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                     <div class="tf-flip-half tf-flip-top tf-flap tf-flap-top"><span x-text="previous"></span></div>
                     <div class="tf-flip-half tf-flip-bottom tf-flap tf-flap-bottom"><span x-text="current"></span></div>
                 </div>
-                <span class="text-xs font-semibold tracking-widest text-gray-500 dark:text-gray-400">MIN</span>
+                <span class="text-xs font-semibold tracking-widest text-gray-600 dark:text-gray-300">MIN</span>
             </div>
             <div class="flex flex-col items-center gap-2">
                 <div class="tf-flip-card" x-data="flipCard" x-effect="flipTo($store.pomoState.secondsText)">
@@ -546,7 +559,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                     <div class="tf-flip-half tf-flip-top tf-flap tf-flap-top"><span x-text="previous"></span></div>
                     <div class="tf-flip-half tf-flip-bottom tf-flap tf-flap-bottom"><span x-text="current"></span></div>
                 </div>
-                <span class="text-xs font-semibold tracking-widest text-gray-500 dark:text-gray-400">SEC</span>
+                <span class="text-xs font-semibold tracking-widest text-gray-600 dark:text-gray-300">SEC</span>
             </div>
         </div>
     </template>
@@ -554,7 +567,7 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
     <!-- Hourglass: the top bulb drains as time runs out, the pile below grows, a thin stream falls while running -->
     <template x-if="$store.settings.timerStyle === 'hourglass'">
         <div
-            class="w-full max-w-[15rem]"
+            class:list={['w-full', compact ? 'max-w-[9.5rem] sm:w-[9.5rem]' : 'max-w-[15rem]']}
             x-data="{
                 get left() { const pomo = this.$store.pomoState; return pomo.totalTime ? pomo.timeLeft / pomo.totalTime : 1; },
                 get pile() { return (1 - this.left) * 100; }
@@ -562,26 +575,26 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
         >
             <svg viewBox="0 0 240 300" class="w-full h-auto stroke-none" aria-hidden="true">
                 <defs>
-                    <linearGradient id="tf-sand" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('sand')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#f4cf87" />
                         <stop offset="1" stop-color="#d8983b" />
                     </linearGradient>
-                    <linearGradient id="tf-hg-wood" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id={id('hg-wood')} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stop-color="#9a6237" />
                         <stop offset="1" stop-color="#5b3519" />
                     </linearGradient>
-                    <clipPath id="tf-hg-top"><path d="M60 40 H180 C180 95 132 120 124 150 H116 C108 120 60 95 60 40 Z" /></clipPath>
-                    <clipPath id="tf-hg-bottom"><path d="M116 150 H124 C132 180 180 205 180 260 H60 C60 205 108 180 116 150 Z" /></clipPath>
+                    <clipPath id={id('hg-top')}><path d="M60 40 H180 C180 95 132 120 124 150 H116 C108 120 60 95 60 40 Z" /></clipPath>
+                    <clipPath id={id('hg-bottom')}><path d="M116 150 H124 C132 180 180 205 180 260 H60 C60 205 108 180 116 150 Z" /></clipPath>
                 </defs>
                 <ellipse cx="120" cy="288" rx="90" ry="7" fill="#000" opacity="0.12" />
 
                 <!-- Sand left in the top bulb, its surface dipping toward the neck -->
-                <g clip-path="url(#tf-hg-top)">
-                    <path fill="url(#tf-sand)" x-bind:d="`M60 ${150 - left * 104} Q120 ${158 - left * 104} 180 ${150 - left * 104} V150 H60 Z`" />
+                <g clip-path={url('hg-top')}>
+                    <path fill={url('sand')} x-bind:d="`M60 ${150 - left * 104} Q120 ${158 - left * 104} 180 ${150 - left * 104} V150 H60 Z`" />
                 </g>
                 <!-- The pile below -->
-                <g clip-path="url(#tf-hg-bottom)">
-                    <path fill="url(#tf-sand)" x-bind:d="`M60 258 L60 ${258 - pile * 0.5} Q120 ${258 - pile * 1.1} 180 ${258 - pile * 0.5} L180 258 Z`" />
+                <g clip-path={url('hg-bottom')}>
+                    <path fill={url('sand')} x-bind:d="`M60 258 L60 ${258 - pile * 0.5} Q120 ${258 - pile * 1.1} 180 ${258 - pile * 0.5} L180 258 Z`" />
                 </g>
                 <line
                     x1="120" y1="148" x2="120" x-bind:y2="258 - pile * 1.05"
@@ -594,13 +607,13 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                 <path d="M72 52 C74 90 98 112 110 140 M110 160 C98 188 74 210 72 248" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round" />
 
                 <!-- Frame: two caps and two posts -->
-                <rect x="40" y="22" width="160" height="18" rx="6" fill="url(#tf-hg-wood)" />
-                <rect x="40" y="260" width="160" height="18" rx="6" fill="url(#tf-hg-wood)" />
-                <rect x="46" y="40" width="8" height="220" rx="3" fill="url(#tf-hg-wood)" />
-                <rect x="186" y="40" width="8" height="220" rx="3" fill="url(#tf-hg-wood)" />
+                <rect x="40" y="22" width="160" height="18" rx="6" fill={url('hg-wood')} />
+                <rect x="40" y="260" width="160" height="18" rx="6" fill={url('hg-wood')} />
+                <rect x="46" y="40" width="8" height="220" rx="3" fill={url('hg-wood')} />
+                <rect x="186" y="40" width="8" height="220" rx="3" fill={url('hg-wood')} />
                 <rect x="44" y="25" width="152" height="3" rx="1.5" fill="#fff" opacity="0.2" />
             </svg>
-            <p class="-mt-1 text-center text-2xl font-mono font-bold text-gray-800 dark:text-white" x-text="$store.pomoState.formattedTime"></p>
+            <p class:list={['-mt-1 text-center font-mono font-bold text-gray-800 dark:text-white', compact ? 'text-xl' : 'text-2xl']} x-text="$store.pomoState.formattedTime"></p>
         </div>
     </template>
 
@@ -608,20 +621,30 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
          During a break it stands in full bloom. -->
     <template x-if="$store.settings.timerStyle === 'bloom'">
         <div
-            class="w-full max-w-[16rem]"
+            class:list={['w-full', compact ? 'max-w-[10.5rem] sm:w-[10.5rem]' : 'max-w-[16rem]']}
             x-data="{
                 get grown() { const pomo = this.$store.pomoState; return pomo.isBreak ? 1 : pomo.percentComplete / 100; }
             }"
         >
             <svg viewBox="0 0 260 300" class="w-full h-auto stroke-none" aria-hidden="true">
-                <circle cx="130" cy="160" r="118" fill="currentColor" class="text-teal-500/10 dark:text-teal-400/10" />
+                <circle
+                    cx="130" cy="160" r="118"
+                    fill="currentColor"
+                    stroke="currentColor"
+                    stroke-width="1"
+                    stroke-opacity="0.14"
+                    class="text-teal-500/[0.08] dark:text-teal-300/[0.08]"
+                />
 
                 <g class="tf-plant" x-bind:class="$store.pomoState.isRunning && 'tf-plant-sway'">
                     <path
                         d="M130 232 C126 205 136 180 130 152 C124 124 134 104 130 84"
-                        pathLength="100" stroke-dasharray="100" x-bind:stroke-dashoffset="100 - grown * 100"
+                        pathLength="100" stroke-dasharray="100" x-bind:stroke-dashoffset="92 - grown * 92"
                         fill="none" stroke="#4d7c0f" stroke-width="5" stroke-linecap="round" class="tf-stem"
                     />
+                    <!-- Tiny starter cotyledon sprout peeking out of the soil at 0% -->
+                    <g transform="translate(129 221) rotate(-145)"><ellipse cx="8" cy="0" rx="8" ry="3.8" fill="#65a30d" /></g>
+                    <g transform="translate(131 220) rotate(-32)"><ellipse cx="8.5" cy="0" rx="8.5" ry="4" fill="#84cc16" /></g>
                     <!-- Leaves along the stem, each unfurling once the stem passes it -->
                     <g transform="translate(128 210) rotate(-155)"><g class="tf-leaf" x-bind:class="grown >= 0.22 && 'tf-grown'"><ellipse cx="17" cy="0" rx="17" ry="7" fill="#65a30d" /><path d="M2 0 H30" stroke="#4d7c0f" stroke-width="1.2" /></g></g>
                     <g transform="translate(133 181) rotate(-25)"><g class="tf-leaf" x-bind:class="grown >= 0.42 && 'tf-grown'"><ellipse cx="18" cy="0" rx="18" ry="7.5" fill="#84cc16" /><path d="M2 0 H32" stroke="#4d7c0f" stroke-width="1.2" /></g></g>
@@ -649,11 +672,11 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
                 <rect x="84" y="224" width="92" height="14" rx="4" fill="#ea580c" />
                 <rect x="88" y="226" width="84" height="3" rx="1.5" fill="#fff" opacity="0.25" />
             </svg>
-            <p class="-mt-1 text-center text-2xl font-mono font-bold text-gray-800 dark:text-white" x-text="$store.pomoState.formattedTime"></p>
+            <p class:list={['-mt-1 text-center font-mono font-bold text-gray-800 dark:text-white', compact ? 'text-xl' : 'text-2xl']} x-text="$store.pomoState.formattedTime"></p>
         </div>
     </template>
 
-    <div class="mt-3 text-sm font-medium text-gray-500 dark:text-gray-400" x-text="$store.pomoState.statusLabel"></div>
+    <div class:list={['font-medium', compact ? 'mt-2 text-xs sm:text-sm text-gray-600 dark:text-gray-300' : 'mt-3 text-sm text-gray-500 dark:text-gray-400']} x-text="$store.pomoState.statusLabel"></div>
 </div>
 
 <style is:global>
@@ -722,6 +745,9 @@ const numerals = Array.from({ length: 10 }, (_, n) => n);
         color: #f4f4f5;
         border-radius: 0.75rem;
         box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.45);
+    }
+    .tf-compact .tf-flip-card {
+        --w: min(5.75rem, 34vw);
     }
     .tf-flip-card-3 {
         font-size: calc(var(--w) * 0.48);

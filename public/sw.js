@@ -1,6 +1,12 @@
 // Zen Frame offline-first Service Worker (same-origin static shell and bundled assets only).
-const CACHE_NAME = 'zen-frame-v1';
-const CORE_ASSETS = ['/', '/favicon.svg', '/site.webmanifest'];
+const CACHE_NAME = 'zen-frame-v2';
+const CORE_ASSETS = [
+	'/',
+	'/favicon.svg',
+	'/site.webmanifest',
+	'/mascot/koke-idle-sheet.png',
+	'/mascot/koke-rest-sheet.png',
+];
 
 self.addEventListener('install', (event) => {
 	event.waitUntil(

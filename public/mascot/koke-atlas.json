@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "mascot": "Koke (Zen Frame Mossy River-Stone Companion)",
+    "format": "RGBA8888",
+    "cellSize": {
+      "w": 192,
+      "h": 192
+    },
+    "anchor": {
+      "x": 0.5,
+      "y": 0.938
+    },
+    "reducedMotionFrame": 0
+  },
+  "animations": {
+    "idle": {
+      "sheet": "/mascot/koke-idle-sheet.png",
+      "still": "/mascot/koke-idle-still.png",
+      "frameCount": 4,
+      "durationMs": 6400,
+      "reducedMotionFrame": 0,
+      "frames": [
+        {
+          "index": 0,
+          "key": "idle_open",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 192,
+            "h": 192
+          }
+        },
+        {
+          "index": 1,
+          "key": "idle_breathe",
+          "frame": {
+            "x": 192,
+            "y": 0,
+            "w": 192,
+            "h": 192
+          }
+        },
+        {
+          "index": 2,
+          "key": "idle_halfblink",
+          "frame": {
+            "x": 384,
+            "y": 0,
+            "w": 192,
+            "h": 192
+          }
+        },
+        {
+          "index": 3,
+          "key": "idle_blink",
+          "frame": {
+            "x": 576,
+            "y": 0,
+            "w": 192,
+            "h": 192
+          }
+        }
+      ]
+    },
+    "rest": {
+      "sheet": "/mascot/koke-rest-sheet.png",
+      "still": "/mascot/koke-rest-still.png",
+      "frameCount": 2,
+      "durationMs": 6000,
+      "reducedMotionFrame": 0,
+      "frames": [
+        {
+          "index": 0,
+          "key": "rest_0",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 192,
+            "h": 192
+          }
+        },
+        {
+          "index": 1,
+          "key": "rest_1",
+          "frame": {
+            "x": 192,
+            "y": 0,
+            "w": 192,
+            "h": 192
+          }
+        }
+      ]
+    }
+  }
+}

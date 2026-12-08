@@ -1,0 +1,127 @@
+---
+// Koke: Zen Frame's quiet mossy river-stone companion for calm rest, empty, and 404 states.
+// Uses transparent 4-channel RGBA horizontal sprite sheets in public/mascot/ (see koke-atlas.json).
+// GPU-composited steps(1, end) cel timing synced with a whisper-soft meditative breath;
+// locks cleanly to Frame 0 under prefers-reduced-motion.
+interface Props {
+	mood?: 'idle' | 'rest';
+	size?: 'sm' | 'md' | 'lg';
+	class?: string;
+}
+
+const { mood = 'idle', size = 'md', class: className = '' } = Astro.props;
+
+const sheet = mood === 'rest'
+	? { src: '/mascot/koke-rest-sheet.png', frames: 2, width: 384, height: 192 }
+	: { src: '/mascot/koke-idle-sheet.png', frames: 4, width: 768, height: 192 };
+
+const sizeClass = {
+	sm: 'w-16 h-16',
+	md: 'w-20 h-20',
+	lg: 'w-24 h-24',
+}[size];
+---
+
+<div
+	class:list={[
+		'zen-companion relative print:hidden pointer-events-none select-none shrink-0',
+		sizeClass,
+		mood === 'rest' ? 'zen-companion--rest' : 'zen-companion--idle',
+		className,
+	]}
+	aria-hidden="true"
+>
+	<!-- Subtle contact shadow grounds the pebble gently on light and dark cards -->
+	<span class="zen-companion-shadow" aria-hidden="true"></span>
+	<div class="zen-companion-breath relative w-full h-full overflow-hidden">
+		<img
+			src={sheet.src}
+			alt=""
+			width={sheet.width}
+			height={sheet.height}
+			decoding="async"
+			draggable="false"
+			class="zen-companion-strip block h-full max-w-none"
+			style={`width: ${sheet.frames * 100}%;`}
+		/>
+	</div>
+</div>
+
+<style>
+	.zen-companion-shadow {
+		position: absolute;
+		left: 50%;
+		bottom: 5%;
+		width: 66%;
+		height: 8%;
+		transform: translateX(-50%);
+		border-radius: 9999px;
+		background: rgb(23 63 58 / 0.14);
+		filter: blur(2.5px);
+	}
+	:global(.dark) .zen-companion-shadow {
+		background: rgb(4 7 7 / 0.42);
+	}
+
+	/* Whisper-soft meditative breathing anchored at the pebble's base, synced with cel sway. */
+	.zen-companion-breath {
+		transform-origin: 50% 90%;
+		will-change: transform;
+	}
+	.zen-companion--idle .zen-companion-breath {
+		animation: zen-companion-breathe 6.4s ease-in-out infinite;
+	}
+	.zen-companion--rest .zen-companion-breath {
+		animation: zen-companion-breathe 6s ease-in-out infinite;
+	}
+
+	/* Horizontal cel playback with natural calm blink cadence via translate3d + steps(1, end). */
+	.zen-companion-strip {
+		will-change: transform;
+	}
+	.zen-companion--idle .zen-companion-strip {
+		animation: zen-companion-idle 6.4s steps(1, end) infinite;
+	}
+	.zen-companion--rest .zen-companion-strip {
+		animation: zen-companion-rest 6s steps(1, end) infinite;
+	}
+
+	/* 4 unique frames (0%, -25%, -50%, -75%):
+	   calm open -> gentle inhale sprout sway (aligned with breath peak) -> settle -> soft blink */
+	@keyframes zen-companion-idle {
+		0% { transform: translate3d(0%, 0, 0); }
+		24% { transform: translate3d(-25%, 0, 0); }
+		56% { transform: translate3d(0%, 0, 0); }
+		84% { transform: translate3d(-50%, 0, 0); }
+		86.2% { transform: translate3d(-75%, 0, 0); }
+		89% { transform: translate3d(-50%, 0, 0); }
+		91.2% { transform: translate3d(0%, 0, 0); }
+		100% { transform: translate3d(0%, 0, 0); }
+	}
+
+	/* 2 unique frames (0%, -50%): settled rest -> gentle inhale sway across the breath peak */
+	@keyframes zen-companion-rest {
+		0% { transform: translate3d(0%, 0, 0); }
+		32% { transform: translate3d(-50%, 0, 0); }
+		72% { transform: translate3d(0%, 0, 0); }
+		100% { transform: translate3d(0%, 0, 0); }
+	}
+
+	@keyframes zen-companion-breathe {
+		0%, 100% {
+			transform: scale(1, 1);
+		}
+		42% {
+			transform: scale(0.992, 1.022);
+		}
+	}
+
+	/* Respect prefers-reduced-motion: pause cleanly on Frame 0 (calm still pose). */
+	@media (prefers-reduced-motion: reduce) {
+		.zen-companion-breath,
+		.zen-companion-strip {
+			animation: none !important;
+			transform: none !important;
+		}
+	}
+</style>
