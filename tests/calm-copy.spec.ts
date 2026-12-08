@@ -41,7 +41,7 @@ test('a task from an earlier day reads as carried over in Overview, Tasks, Board
   expect(await visibleText(page)).not.toMatch(PRESSURE);
 
   await openView(page, 'board');
-  await expect(page.locator('main').getByRole('button', { name: 'Carried over first' }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Sort cards' }).getByRole('button', { name: 'Carried over first' })).toBeVisible();
   await expect(page.locator('main').getByText('Carried over', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   expect(await visibleText(page)).not.toMatch(PRESSURE);
 
