@@ -801,21 +801,23 @@ function createTodosStore() {
       this.saveTodos();
     },
 
-    // Zen mode: move a task behind the other open tasks in its cluster or unclustered list
-    skipTaskToEndOfCluster(taskId: string): void {
+    // Zen mode: move a task behind the other open tasks so "Not now" rotates the
+    // whole queue instead of starving tasks outside the current cluster or Inbox.
+    // When only skipped clusters remain, those become visible again.
+    deferTaskInZen(taskId: string): void {
       const task = this.find(taskId);
       if (!task || task.isCluster || task.completed) return;
 
-      const openSiblings = this.items.filter(item =>
-        item.parentId === task.parentId && !item.isCluster && !item.completed && item.id !== taskId
-      );
-      if (openSiblings.length === 0) return;
-
+      const otherOpen = this.openTasks.filter(item => item.id !== taskId);
+      if (otherOpen.length === 0) return;
       const items = this.items.filter(item => item.id !== taskId);
-      const lastIndex = items.findIndex(item => item.id === openSiblings[openSiblings.length - 1].id);
+      const lastIndex = items.findIndex(item => item.id === otherOpen[otherOpen.length - 1].id);
       items.splice(lastIndex + 1, 0, task);
       if (task.startedAt) task.zenDeferredStart = task.startedAt;
       this.items = items;
+
+      const hasVisibleOther = otherOpen.some(item => !item.parentId || !this.skippedClusters.includes(item.parentId));
+      if (!hasVisibleOther) this.skippedClusters = [];
       this.saveTodos();
     },
 

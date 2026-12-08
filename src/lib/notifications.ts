@@ -23,12 +23,15 @@ type Alpine = { store: (name: string) => any };
 
 // The detail of an "app-toast" window event, shown by AppToasts.astro. The optional
 // action renders as one quiet text button (e.g. "Undo") that runs and then
-// dismisses the toast. Plain { title, body } payloads are unchanged.
+// dismisses the toast. Pause/resume callbacks let a backing undo timer stop while
+// its toast is hovered or focused. Plain { title, body } payloads are unchanged.
 export interface ToastDetail {
   title: string;
   body?: string;
   actionLabel?: string;
   onAction?: () => void;
+  onPause?: () => void;
+  onResume?: () => void;
 }
 
 // How long an action toast (Undo) stays up. Stores that keep an undo snapshot must

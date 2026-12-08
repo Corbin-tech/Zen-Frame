@@ -187,7 +187,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         style={`height: ${timelineHeight}px;`}
                         x-on:pointerdown="startCreate($event)"
                         x-task-drop="scheduleDroppedTask($taskId, $clientY)"
-                        x-on:task-dragover="dropPreview = rangeAt($event.detail.clientY)"
+                        x-on:task-dragover="dropPreview = rangeAt($event.detail.clientY, durationFor($event.detail.taskId))"
                         x-on:task-dragleave="dropPreview = null"
                     >
                         {hours.map((hour) => (
@@ -235,8 +235,9 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                 x-on:pointerdown.stop="startMove($event, block)"
                                 role="button"
                                 tabindex="0"
-                                x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter to edit.`"
-                                x-on:keydown.enter="openModalFor(block.taskId, block.item)"
+                                x-bind:aria-label="`${block.title}, ${formatRange(block.start, block.end)}${block.repeatDays ? `, repeats ${block.repeatDays}` : ''}. Press Enter or Space to edit.`"
+                                x-on:keydown.enter.self="openModalFor(block.taskId, block.item)"
+                                x-on:keydown.space.self.prevent="openModalFor(block.taskId, block.item)"
                             >
                                 <!-- The drag surface is separate so the checkbox hit area can still pan the timeline -->
                                 <div class="absolute inset-y-0 right-0 rounded-lg touch-none" style="left: calc(-1 * var(--block-accent-width))" x-on:pointerdown.stop="startMove($event, block)"></div>
@@ -755,6 +756,11 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 return clamp(slot, DAY_START, DAY_END - SLOT_MINUTES);
             },
 
+            durationFor(taskId, fallback = DEFAULT_LENGTH) {
+                const estimate = taskId ? this.$store.todos.find(taskId)?.estimateMinutes : null;
+                return estimate ? blockMinutes(estimate) : fallback;
+            },
+
             rangeAt(clientY, length = DEFAULT_LENGTH) {
                 const start = this.slotAt(clientY);
                 return { start, end: Math.min(start + length, DAY_END) };
@@ -807,7 +813,11 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
 
             startMove(event, block) {
                 if (event.button !== 0) return;
-                if (event.pointerType === 'mouse') event.preventDefault();
+                if (event.pointerType === 'mouse') {
+                    event.preventDefault();
+                    const blockElement = event.currentTarget instanceof Element ? event.currentTarget.closest('[role="button"]') : null;
+                    if (blockElement instanceof HTMLElement) blockElement.focus();
+                }
                 this.drag = {
                     mode: 'move',
                     itemId: block.id,
@@ -893,7 +903,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
 
             // A task from the list was dropped on the timeline
             scheduleDroppedTask(taskId, clientY) {
-                const { start, end } = this.rangeAt(clientY);
+                const { start, end } = this.rangeAt(clientY, this.durationFor(taskId));
                 this.resetDrag();
                 this.$store.todos.saveScheduledItem({
                     id: crypto.randomUUID(),
@@ -1032,8 +1042,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 if (taskId && this.selectedTaskId === taskId && this.taskMode === 'existing') return;
                 this.taskMode = taskId ? 'existing' : 'new';
                 this.selectedTaskId = taskId;
-                const estimate = this.selectedTask?.estimateMinutes;
-                this.setDuration(estimate ? blockMinutes(estimate) : this.unestimatedLength);
+                this.setDuration(this.durationFor(taskId, this.unestimatedLength));
             },
 
             setDuration(minutes) {
