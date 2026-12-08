@@ -88,3 +88,34 @@ test('cluster picker restores focus on Escape and keeps focus while searching', 
   await expect(movedWhileSearching).toBeVisible();
   await expect(movedWhileSearching).toBeFocused();
 });
+
+test('moving a completed task into a collapsed Completed section focuses its toggle instead of body', async ({ page }) => {
+  await page.addInitScript((todos) => {
+    if (sessionStorage.getItem('tm-picker-done-seeded')) return;
+    sessionStorage.setItem('tm-picker-done-seeded', 'true');
+    localStorage.clear();
+    localStorage.setItem('activeTab', 'taskmanager');
+    localStorage.setItem('todos', JSON.stringify(todos));
+  }, [
+    ...SEEDED_TODOS,
+    { id: 'task-done', todo: 'Archive old notes', completed: true, completedAt: '2026-11-20T09:10:00.000Z', isCluster: false, isPinned: false, parentId: null, createdAt: '2026-11-20T08:30:00.000Z' },
+  ]);
+  await page.goto('/');
+
+  // Expand Inbox Completed fold and move the completed task to Work (whose Completed fold is collapsed)
+  const inboxDoneToggle = page.locator('button[aria-controls="done-inbox"]');
+  await inboxDoneToggle.click();
+  const doneRow = page.locator('#done-inbox .task-item[data-task-id="task-done"]');
+  await expect(doneRow).toBeVisible();
+
+  await doneRow.focus();
+  await page.keyboard.press('#');
+  const menu = page.getByRole('menu', { name: 'Move task to' });
+  await expect(menu).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Move to cluster Work' }).click();
+  await expect(menu).toBeHidden();
+
+  const workDoneToggle = page.locator('button[aria-controls="done-cluster-work"]');
+  await expect(workDoneToggle).toBeVisible();
+  await expect(workDoneToggle).toBeFocused();
+});

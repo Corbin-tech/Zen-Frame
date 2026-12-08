@@ -619,11 +619,19 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
             if (!taskId) return;
             this.taskMove(taskId, { clusterId });
             // Moving across sections unmounts the old x-for row and mounts a new
-            // one in the destination section, so look up the rendered row by task id
+            // one in the destination section, so look up the rendered row by task id.
+            // If a completed task lands inside a collapsed Completed fold, focus its toggle.
             this.$nextTick(() => {
                 const moved = Array.from(this.$root.querySelectorAll('.task-item[data-task-id]'))
                     .find(el => el.getAttribute('data-task-id') === taskId);
-                if (moved && this.isVisible(moved)) moved.focus();
+                if (moved && this.isVisible(moved)) {
+                    moved.focus();
+                    return;
+                }
+                const doneId = `done-${clusterId ?? 'inbox'}`;
+                const doneToggle = Array.from(this.$root.querySelectorAll('button[aria-controls]'))
+                    .find(el => el.getAttribute('aria-controls') === doneId);
+                if (doneToggle && this.isVisible(doneToggle)) doneToggle.focus();
             });
         },
 
