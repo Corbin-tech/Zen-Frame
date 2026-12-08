@@ -279,21 +279,40 @@ test("a pending local add survives a remote write before its timer flushes", () 
 test("dirty keyed lists merge local additions, edits, and deletions over remote changes", () => {
   const { a, storage } = sharedTabs();
   const cases = [
-    { key: "todos", field: "items", entries: ["keep", "edit", "delete"].map(id => ({ id, todo: id, completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" })) },
-    { key: "scheduledItems", field: "scheduledItems", entries: ["keep", "edit", "delete"].map(id => ({ id, taskId: id, date: "2026-01-01", startTimeMinutes: 540, endTimeMinutes: 600 })) },
-    { key: "history", field: "history", entries: ["keep", "edit", "delete"].map(taskId => ({ taskId, at: "2026-01-01", blockId: "block", title: taskId })) }
+    {
+      key: "todos",
+      field: "items",
+      entries: ["keep", "edit", "delete"].map(id => ({ id, todo: id, completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" })),
+      edit: (entry: any, label: string) => ({ ...entry, todo: label }),
+      add: (entry: any) => ({ ...entry, id: "added" })
+    },
+    {
+      key: "scheduledItems",
+      field: "scheduledItems",
+      entries: ["keep", "edit", "delete"].map(id => ({ id, taskId: id, date: "2026-01-01", startTimeMinutes: 540, endTimeMinutes: 600 })),
+      edit: (entry: any, label: string) => ({ ...entry, endTimeMinutes: label === "local" ? 630 : 660 }),
+      add: (entry: any) => ({ ...entry, id: "added", taskId: "added" })
+    },
+    {
+      key: "history",
+      field: "history",
+      entries: ["keep", "edit", "delete"].map(taskId => ({ taskId, at: "2026-01-01", blockId: "block", title: taskId })),
+      edit: (entry: any, label: string) => ({ ...entry, title: label }),
+      add: (entry: any) => ({ ...entry, taskId: "added" })
+    }
   ];
-  for (const { key, field, entries: initial } of cases) {
+  for (const { key, field, entries: initial, edit, add } of cases) {
     let entries: any[] = initial;
     storage.setItem(key, JSON.stringify(entries));
     a.dispatch("storage", { key, storageArea: storage });
     entries = a.store[field];
-    const added = { ...entries[0], id: "added", taskId: "added" };
-    a.store[field] = [entries[0], { ...entries[1], title: "local", todo: "local" }, added];
-    const remote = [{ ...entries[0], title: "remote", todo: "remote" }, entries[1], entries[2]];
+    const added = add(entries[0]);
+    const localEdited = edit(entries[1], "local");
+    a.store[field] = [entries[0], localEdited, added];
+    const remote = [edit(entries[0], "remote"), entries[1], entries[2]];
     storage.setItem(key, JSON.stringify(remote));
     a.dispatch("storage", { key, storageArea: storage });
-    expect(a.store[field]).toEqual([remote[0], { ...entries[1], title: "local", todo: "local" }, added]);
+    expect(a.store[field]).toEqual([remote[0], localEdited, added]);
     expect(a.store.savedJson[key]).toBe(JSON.stringify(remote));
   }
 });

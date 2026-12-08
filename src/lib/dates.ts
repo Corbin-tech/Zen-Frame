@@ -17,6 +17,41 @@ export function fromDateKey(key: string): Date {
   return new Date(year, month - 1, day);
 }
 
+// Strict calendar date key validation: rejects malformed syntax AND impossible dates like "2026-02-31"
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = fromDateKey(value);
+  return Number.isFinite(date.getTime()) && toDateKey(date) === value;
+}
+
+export function isMonthKey(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}$/.test(value)) return false;
+  const month = Number(value.slice(5, 7));
+  return month >= 1 && month <= 12;
+}
+
+export function isTimeValue(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{2}:\d{2}$/.test(value)) return false;
+  const hours = Number(value.slice(0, 2));
+  const minutes = Number(value.slice(3, 5));
+  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
+}
+
+export function dayOf(iso: string): string {
+  return toDateKey(new Date(iso));
+}
+
+// The Monday of the week containing dateKey ("YYYY-MM-DD")
+export function weekOf(dateKey: string = toDateKey()): string {
+  const day = fromDateKey(dateKey).getDay();
+  return addDays(dateKey, day === 0 ? -6 : 1 - day);
+}
+
+export function weekdayName(day: number, weekday: "short" | "long" | "narrow" = "short"): string {
+  // January 4, 2026 is a Sunday
+  return new Date(2026, 0, 4 + day).toLocaleDateString(undefined, { weekday });
+}
+
 export function addDays(key: string, days: number): string {
   const date = fromDateKey(key);
   date.setDate(date.getDate() + days);
@@ -41,10 +76,11 @@ export function formatTime(totalMinutes: number): string {
 
 // 570 <-> "09:30", the value format of time inputs and selects
 export function toTimeValue(totalMinutes: number): string {
-  return `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+  const clamped = Math.max(0, Math.min(24 * 60, Math.round(Number.isFinite(totalMinutes) ? totalMinutes : 0)));
+  return `${String(Math.floor(clamped / 60)).padStart(2, "0")}:${String(clamped % 60).padStart(2, "0")}`;
 }
 
-function fromTimeValue(value: string): number {
+export function fromTimeValue(value: string): number {
   const [hours, minutes] = value.split(":").map(Number);
   return hours * 60 + minutes;
 }
@@ -59,10 +95,9 @@ function formatDuration(minutes: number): string {
 
 // [1, 3, 5] -> "Mon, Wed, Fri" (0 = Sunday)
 export function formatWeekdays(weekdays: number[]): string {
-  // January 4, 2026 is a Sunday
   return [...weekdays]
     .sort((a, b) => a - b)
-    .map(day => new Date(2026, 0, 4 + day).toLocaleDateString(undefined, { weekday: "short" }))
+    .map(day => weekdayName(day, "short"))
     .join(", ");
 }
 
@@ -121,6 +156,12 @@ function dueClass(dueKey: string, completed = false, todayKey: string = toDateKe
 export const dates = {
   toDateKey,
   fromDateKey,
+  isDateKey,
+  isMonthKey,
+  isTimeValue,
+  dayOf,
+  weekOf,
+  weekdayName,
   addDays,
   daysBetween,
   formatDate,

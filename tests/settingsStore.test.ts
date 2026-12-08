@@ -88,7 +88,7 @@ test("a non-boolean pomoBreathingStart in storage loads as false", () => {
   expect(a.store.pomoBreathingStart).toBe(false);
 });
 
-test("a hostile backup settings.pomoBreathingStart is stored raw but loads as false", () => {
+test("a hostile backup settings.pomoBreathingStart is stripped on import and loads as false", () => {
   const data = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => data.get(key) ?? null,
@@ -103,10 +103,10 @@ test("a hostile backup settings.pomoBreathingStart is stored raw but loads as fa
     data: { settings: { pomoBreathingStart: "yes" } }
   }));
   expect(result.ok).toBe(true);
-  expect(JSON.parse(data.get("settings")!).pomoBreathingStart).toBe("yes"); // raw import passes through…
+  expect(JSON.parse(data.get("settings")!).pomoBreathingStart).toBeUndefined();
   const store = initSettingsStore();
   store.init();
-  expect(store.pomoBreathingStart).toBe(false); // …but loadSettings sanitizes it to the default
+  expect(store.pomoBreathingStart).toBe(false);
 });
 
 test.each(["null", "[]", "5", '"dark"', "true"])("saved settings of the wrong shape (%s) load as defaults instead of throwing", raw => {

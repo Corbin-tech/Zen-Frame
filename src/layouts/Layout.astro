@@ -39,17 +39,17 @@ const preferenceScript = `(function() {
 	try {
 		const savedTheme = localStorage.getItem('theme');
 		const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
+		const initialTheme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : (prefersDark ? 'dark' : 'light');
 		root.classList.toggle('dark', initialTheme === 'dark');
 		root.setAttribute('data-theme', initialTheme);
 
 		const parsedSettings = JSON.parse(localStorage.getItem('settings') || '{}');
 		const settings = parsedSettings && typeof parsedSettings === 'object' && !Array.isArray(parsedSettings) ? parsedSettings : {};
-		if (settings.accent) root.dataset.accent = settings.accent;
-		if (settings.font) root.dataset.font = settings.font;
-		if (settings.textSize) root.dataset.textSize = settings.textSize;
-		if (settings.navLayout) root.dataset.nav = settings.navLayout;
-		root.dataset.sidebar = settings.sidebarCollapsed ? 'collapsed' : 'open';
+		if (typeof settings.accent === 'string' && /^(teal|ocean|lavender|rose|sunset|forest|midnight|orchid|honey)$/.test(settings.accent)) root.dataset.accent = settings.accent;
+		if (typeof settings.font === 'string' && /^(inter|system|rounded|serif|mono|outfit|lexend|atkinson)$/.test(settings.font)) root.dataset.font = settings.font;
+		if (typeof settings.textSize === 'string' && /^(sm|md|lg|xl)$/.test(settings.textSize)) root.dataset.textSize = settings.textSize;
+		if (typeof settings.navLayout === 'string' && /^(top|side)$/.test(settings.navLayout)) root.dataset.nav = settings.navLayout;
+		root.dataset.sidebar = settings.sidebarCollapsed === true ? 'collapsed' : 'open';
 	} catch (e) {}
 })();`;
 
@@ -110,12 +110,13 @@ const contentSecurityPolicy = [
 		<!-- Initialize stores -->
 		<script>
 			import { initThemeStore } from '../stores/themeStore';
+			import { initClockStore } from '../stores/clockStore';
 			import { initStores } from '../stores/todoStore';
 			import { initSettingsStore } from '../stores/settingsStore';
 			import { initGoalsStore } from '../stores/goalsStore';
 			import { initPomoStore } from '../stores/pomoStore';
-			import { notify, startReminders } from '../lib/notifications';
-			import { registerTaskDragDrop } from '../scripts/taskDragDrop.js';
+			import { dispatchToast, notify, startReminders } from '../lib/notifications';
+			import { registerTaskDragDrop } from '../scripts/taskDragDrop';
 			import { registerStores } from '../lib/registerStores';
 			import { dates } from '../lib/dates';
 			import { plural } from '../lib/plural';
@@ -133,9 +134,10 @@ const contentSecurityPolicy = [
 				const workspace = document.body.hasAttribute('data-workspace');
 				if (workspace) {
 					steps.push(
+						['clock', () => Alpine.store('clock', initClockStore())],
+						['todos', () => initStores()],
 						['goals', () => Alpine.store('goals', initGoalsStore())],
-						['pomoState', () => Alpine.store('pomoState', initPomoStore())],
-						['tasks', () => initStores()]
+						['pomoState', () => Alpine.store('pomoState', initPomoStore())]
 					);
 				}
 				failedStores = registerStores(steps);
@@ -149,9 +151,10 @@ const contentSecurityPolicy = [
 			// Block and due-date reminders, once every store is ready
 			document.addEventListener('alpine:initialized', () => {
 				if (failedStores.length) {
-					window.dispatchEvent(new CustomEvent('app-toast', {
-						detail: { title: 'Some saved data could not be read', body: 'That part starts fresh. Import a backup from Settings to restore it.' }
-					}));
+					dispatchToast({
+						title: 'Some saved data could not be read',
+						body: 'That part starts fresh. Import a backup from Settings to restore it.'
+					});
 				}
 				if (!document.body.hasAttribute('data-workspace')) return;
 				window.notify = (kind, title, body) => notify(window.Alpine, kind, title, body);

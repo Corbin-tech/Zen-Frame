@@ -24,7 +24,9 @@ const BACKUP_KEYS = [
   "settingsMore"
 ] as const;
 
-type BackupKey = typeof BACKUP_KEYS[number];
+export type BackupKey = typeof BACKUP_KEYS[number];
+
+const TRANSIENT_CLEAR_ON_RESTORE = ["remindersSent"] as const;
 
 const ARRAY_KEYS = new Set<BackupKey>([
   "todos",
@@ -111,7 +113,13 @@ export function exportBackupWithReport(): { json: string; skipped: BackupKey[] }
   const data: Record<string, unknown> = {};
   const skipped: BackupKey[] = [];
   for (const key of BACKUP_KEYS) {
-    const raw = localStorage.getItem(key);
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(key);
+    } catch {
+      skipped.push(key);
+      continue;
+    }
     if (raw === null) continue;
     if (STRING_KEYS.has(key)) {
       data[key] = raw;
@@ -191,17 +199,26 @@ export function importBackup(raw: string): { ok: boolean; error?: string; count?
   );
 
   // Keep the current values so a write that fails partway can be rolled back
-  const previous = BACKUP_KEYS.map(key => [key, localStorage.getItem(key)] as const);
-  const restoredKeys = new Set(entries.map(([key]) => key));
+  const managedKeys: readonly string[] = [...BACKUP_KEYS, ...TRANSIENT_CLEAR_ON_RESTORE];
+  let previous: Array<readonly [string, string | null]>;
+  try {
+    previous = managedKeys.map(key => [key, localStorage.getItem(key)] as const);
+  } catch {
+    return { ok: false, error: "Your browser storage is unavailable. Nothing was restored." };
+  }
+  const restoredKeys = new Set<string>(entries.map(([key]) => key));
   try {
     for (const key of BACKUP_KEYS) {
       if (!restoredKeys.has(key) && !preservedKeys.has(key)) localStorage.removeItem(key);
+    }
+    for (const key of TRANSIENT_CLEAR_ON_RESTORE) {
+      localStorage.removeItem(key);
     }
     for (const [key, value] of entries) {
       localStorage.setItem(key, STRING_KEYS.has(key) ? value as string : JSON.stringify(value));
     }
   } catch {
-    for (const key of BACKUP_KEYS) {
+    for (const key of managedKeys) {
       try {
         localStorage.removeItem(key);
       } catch {

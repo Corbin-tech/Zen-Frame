@@ -1,3 +1,5 @@
+import { isElementVisible } from './dom';
+
 const focusableSelector = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
 
 export function focusableElements(root: HTMLElement) {
@@ -17,8 +19,7 @@ export function focusableElements(root: HTMLElement) {
 export function whenVisible(element: HTMLElement, callback: () => void, maxFrames = 30) {
     const check = (remaining: number) => {
         if (!element.isConnected || remaining <= 0) return;
-        const visible = element.checkVisibility?.() ?? element.getClientRects().length > 0;
-        if (visible) {
+        if (isElementVisible(element)) {
             callback();
             return;
         }
