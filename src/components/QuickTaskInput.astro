@@ -71,8 +71,7 @@ import Icon from './Icon.astro';
 
 <script>
     import { parseQuickAdd } from '../lib/quickAddParse';
-    import { toDateKey } from '../lib/dates';
-    import { chipLabelFor, resolveClusterByName, withoutMatch } from '../lib/taskFilters';
+    import { chipLabelFor, resolveClusterByName, resolveQuickAddTask, withoutMatch } from '../lib/taskFilters';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('quickTaskInput', () => ({
@@ -84,14 +83,14 @@ import Icon from './Icon.astro';
             // The current parse of the line; every date goes through src/lib/dates.ts,
             // so the due date is today's local day key.
             get parsed() {
-                return parseQuickAdd(this.text, toDateKey());
+                return parseQuickAdd(this.text, this.$store.clock.todayKey);
             },
 
             // One preview chip per parsed token. A cluster chip that matches no existing
             // cluster by name (case-insensitive) is muted: its tag will stay in the title.
             get chips() {
                 if (!this.text.trim()) return [];
-                const todayKey = toDateKey();
+                const todayKey = this.$store.clock.todayKey;
                 return this.parsed.matches.map(match => ({
                     ...match,
                     label: chipLabelFor(match, todayKey),
@@ -105,28 +104,19 @@ import Icon from './Icon.astro';
             submit() {
                 const raw = this.text.trim();
                 if (!raw) return;
-                const parsed = this.parsed;
-                // Tokens only (no title): nothing to name a task with, so nothing is added
-                if (!parsed.title) {
+                const resolved = resolveQuickAddTask(this.parsed, this.$store.todos.clusters);
+                // Tokens only (no title and no unmatched #tags): nothing to name a task with
+                if (!resolved.title) {
                     this.hint = 'Add a task name too, for example "Call the dentist tomorrow 30m".';
                     this.$refs.input.focus();
                     return;
                 }
                 this.hint = '';
                 const fields = {};
-                if (parsed.dueDate) fields.dueDate = parsed.dueDate;
-                if (parsed.estimateMinutes) fields.estimateMinutes = parsed.estimateMinutes;
-                let title = parsed.title;
-                if (parsed.clusterName) {
-                    const cluster = resolveClusterByName(this.$store.todos.clusters, parsed.clusterName);
-                    if (cluster) fields.parentId = cluster.id;
-                    else {
-                        // No cluster by that name: keep the tag in the title, never auto-create one
-                        const tag = parsed.matches.find(match => match.kind === 'cluster');
-                        title = [parsed.title, tag ? tag.raw : `#${parsed.clusterName}`].filter(Boolean).join(' ');
-                    }
-                }
-                this.$store.todos.addTodo(title, fields);
+                if (resolved.parentId) fields.parentId = resolved.parentId;
+                if (resolved.dueDate) fields.dueDate = resolved.dueDate;
+                if (resolved.estimateMinutes) fields.estimateMinutes = resolved.estimateMinutes;
+                this.$store.todos.addTodo(resolved.title, fields);
                 this.text = '';
                 this.$refs.input.focus();
             },

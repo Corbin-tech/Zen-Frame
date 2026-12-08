@@ -27,7 +27,7 @@ import Icon from './Icon.astro';
         aria-live="polite"
     >
         <blockquote class="editorial text-xl sm:text-2xl font-normal leading-relaxed tracking-tight text-gray-800 dark:text-gray-100 text-balance" x-text="quote.text"></blockquote>
-        <figcaption x-show="quote.author" class="mt-3 text-sm font-medium text-teal-700 dark:text-teal-400" x-text="quote.author ? `— ${quote.author}` : ''"></figcaption>
+        <figcaption x-show="quote.author" class="mt-3 text-sm font-medium text-teal-700 dark:text-teal-300" x-text="quote.author ? `— ${quote.author}` : ''"></figcaption>
     </figure>
 
     <button
@@ -55,6 +55,8 @@ import Icon from './Icon.astro';
             return {
             index: initialIndex,
             visible: true,
+            swapTimer: null,
+            heightTimer: null,
 
             init() {
                 // A new quote each time the number of completed tasks goes up
@@ -73,11 +75,15 @@ import Icon from './Icon.astro';
 
             // Fade out, swap to a different random quote, ease to its height, fade back in
             next() {
+                clearTimeout(this.swapTimer);
+                clearTimeout(this.heightTimer);
                 let index = this.index;
                 while (index === this.index) index = Math.floor(Math.random() * QUOTES.length);
                 this.visible = false;
-                setTimeout(() => {
+                this.swapTimer = setTimeout(() => {
                     const figure = this.$refs.figure;
+                    if (!figure) return;
+                    figure.style.height = '';
                     const from = figure.offsetHeight;
                     this.index = index;
                     saveString(INDEX_KEY, String(index));
@@ -87,7 +93,7 @@ import Icon from './Icon.astro';
                             figure.style.height = `${from}px`;
                             figure.offsetHeight; // Commit the old height so the change animates
                             figure.style.height = `${to}px`;
-                            setTimeout(() => { figure.style.height = ''; }, 500);
+                            this.heightTimer = setTimeout(() => { figure.style.height = ''; }, 500);
                         }
                         this.visible = true;
                     });

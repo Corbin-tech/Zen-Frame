@@ -152,7 +152,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
             <span class="relative flex w-2 h-2 shrink-0" aria-hidden="true">
                 <span class="relative inline-flex w-2 h-2 rounded-full" :class="$store.pomoState.isRunning ? 'bg-teal-500 motion-safe:animate-breathe' : 'bg-gray-400'"></span>
             </span>
-            <span x-show="!collapsed"><span x-text="Math.floor($store.pomoState.timeLeft / 60).toString().padStart(2, '0')"></span>:<span x-text="($store.pomoState.timeLeft % 60).toString().padStart(2, '0')"></span></span>
+            <span x-show="!collapsed" x-text="$store.pomoState.formattedTime"></span>
         </button>
 
         <div class="flex items-center gap-1 pt-2 border-t border-black/5 dark:border-white/10" x-bind:class="collapsed ? 'flex-col' : 'justify-between'">
@@ -256,8 +256,8 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                 class="shrink-0 max-[359px]:!hidden inline-flex items-center justify-center gap-2 touch-target px-2.5 sm:pr-2 py-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 ring-1 ring-black/5 dark:ring-white/10 shadow-sm"
             >
                 <span class="text-sm font-semibold tabular-nums"
-                     :class="$store.pomoState.isRunning ? 'text-gray-800 dark:text-gray-100' : 'text-gray-600 dark:text-gray-300'">
-                    <span x-text="Math.floor($store.pomoState.timeLeft / 60).toString().padStart(2, '0')"></span>:<span x-text="($store.pomoState.timeLeft % 60).toString().padStart(2, '0')"></span>
+                     :class="$store.pomoState.isRunning ? 'text-gray-800 dark:text-gray-100' : 'text-gray-600 dark:text-gray-300'"
+                     x-text="$store.pomoState.formattedTime">
                 </span>
                 <!-- Phones hide the ring, so the top row fits at 375px -->
                 <svg class="hidden sm:block w-5 h-5 rotate-90 -scale-y-100" viewBox="0 0 100 100" aria-hidden="true">

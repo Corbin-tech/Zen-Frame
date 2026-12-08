@@ -84,17 +84,18 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                                 title="Keep as text instead"
                                 class="inline-flex items-center justify-center w-5 h-5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 dark:hover:text-gray-300 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 transition-colors"
                             >
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                                </svg>
+                                <Icon name="close" class="w-3.5 h-3.5" />
                             </button>
                         </span>
                     </template>
                 </div>
+                <p x-show="mode === 'task' && !hint && !chips.length" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    Tip: type a date, length, or <span class="font-medium">#cluster</span> (e.g. &ldquo;Call dentist tomorrow 30m&rdquo;).
+                </p>
             </div>
 
             <!-- Task details -->
-            <div x-show="mode === 'task'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div x-show="mode === 'task'" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label for="quick-add-cluster" class={fieldLabel}>Cluster</label>
                     <select id="quick-add-cluster" name="quick-add-cluster" x-model="parentId" x-on:change="clusterPicked = true" class={field}>
@@ -108,7 +109,21 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                     <label for="quick-add-due" class={fieldLabel}>Due date</label>
                     <input id="quick-add-due" name="quick-add-due" type="date" x-model="dueDate" class={field} />
                 </div>
-                <label class="sm:col-span-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                <div>
+                    <label for="quick-add-estimate" class={fieldLabel}>Estimate</label>
+                    <select id="quick-add-estimate" name="quick-add-estimate" x-model="estimateMinutes" class={field}>
+                        <option value="">None</option>
+                        <option value="5">5 min</option>
+                        <option value="15">15 min</option>
+                        <option value="25">25 min</option>
+                        <option value="30">30 min</option>
+                        <option value="45">45 min</option>
+                        <option value="60">1 hr</option>
+                        <option value="90">1 hr 30 min</option>
+                        <option value="120">2 hr</option>
+                    </select>
+                </div>
+                <label class="sm:col-span-3 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
                     <input type="checkbox" name="quick-add-start" x-model="startNow" class="w-4 h-4 rounded border-gray-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500 dark:bg-slate-700" />
                     Start it now (puts it in the board's In progress column)
                 </label>
@@ -144,7 +159,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                     <button type="button" x-on:click="close()" class="px-3 py-2 text-sm font-medium rounded-lg text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-slate-800">Cancel</button>
                     <button
                         type="submit"
-                        x-bind:disabled="!name.trim() && mode === 'task'"
+                        x-bind:disabled="!name.trim()"
                         class="px-4 py-2 text-sm font-medium rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm disabled:opacity-50 disabled:pointer-events-none"
                         x-text="mode === 'task' ? 'Add task' : 'Add cluster'"
                     ></button>
@@ -171,11 +186,11 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
 </div>
 
 <script>
+    import { hasOpenDialog, isFocusableActiveElement, isTypingTarget } from '../lib/dom';
     import { trapFocus } from '../lib/focusTrap';
     import { setScrollLock } from '../lib/scrollLock';
     import { parseQuickAdd } from '../lib/quickAddParse';
-    import { toDateKey } from '../lib/dates';
-    import { chipLabelFor, resolveClusterByName } from '../lib/taskFilters';
+    import { chipLabelFor, resolveClusterByName, resolveQuickAddTask } from '../lib/taskFilters';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('quickAdd', () => ({
@@ -188,6 +203,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             parentId: '',
             clusterPicked: false,
             dueDate: '',
+            estimateMinutes: '',
             startNow: false,
             color: '',
             toast: '',
@@ -196,7 +212,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             toastTimer: null,
 
             get parsed() {
-                const todayKey = toDateKey();
+                const todayKey = this.$store.clock.todayKey;
                 if (!this.ignoredTokens.length) return parseQuickAdd(this.name, todayKey);
                 const ignored = new Set(this.ignoredTokens);
                 const seen = new Map();
@@ -210,7 +226,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
 
             get chips() {
                 if (this.mode !== 'task' || !this.name.trim()) return [];
-                const todayKey = toDateKey();
+                const todayKey = this.$store.clock.todayKey;
                 const ignored = new Set(this.ignoredTokens);
                 const seen = new Map();
                 return this.parsed.matches.map(match => {
@@ -241,11 +257,14 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                 this.parentId = detail.parentId ?? '';
                 this.clusterPicked = Boolean(detail.parentId);
                 this.dueDate = '';
+                this.estimateMinutes = '';
                 this.startNow = false;
                 this.color = this.$store.todos.nextClusterColor();
-                const opened = { name: 'quick-add' };
-                window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
-                this.opener = opened.opener || document.activeElement;
+                if (!this.open) {
+                    const opened = { name: 'quick-add' };
+                    window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
+                    this.opener = opened.opener || document.activeElement;
+                }
                 this.open = true;
                 setScrollLock('quick-add', true);
                 this.$nextTick(() => this.$refs.name.focus());
@@ -256,7 +275,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                 setScrollLock('quick-add', false);
                 const opener = this.opener;
                 this.opener = null;
-                if (restoreFocus && opener?.isConnected && opener.focus) this.$nextTick(() => opener.focus());
+                if (restoreFocus && isFocusableActiveElement(opener)) this.$nextTick(() => opener.focus());
             },
 
             trap(event) {
@@ -266,15 +285,15 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
             // N opens the window, unless the user is typing somewhere or a dialog is open
             shortcut(event) {
                 if (this.open || event.defaultPrevented || event.key.toLowerCase() !== 'n' || event.metaKey || event.ctrlKey || event.altKey) return;
-                const target = event.target instanceof Element ? event.target : null;
-                if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"]')) return;
-                if (Array.from(document.querySelectorAll('[role="dialog"]')).some(dialog => dialog.checkVisibility())) return;
+                if (isTypingTarget(event.target, 'input, textarea, select, [contenteditable], [role="dialog"]')) return;
+                if (hasOpenDialog()) return;
                 event.preventDefault();
                 this.show();
             },
 
             create() {
                 const name = this.name.trim();
+                if (!name) return;
                 const todos = this.$store.todos;
                 let id;
                 let effectiveParentId = this.parentId || null;
@@ -282,37 +301,26 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                     id = todos.createCluster(name);
                     todos.setClusterColor(id, this.color);
                 } else {
-                    if (!name) return;
-                    const parsed = this.parsed;
-                    if (!parsed.title) {
+                    const resolved = resolveQuickAddTask(this.parsed, todos.clusters, {
+                        parentId: effectiveParentId,
+                        clusterPicked: this.clusterPicked,
+                        dueDate: this.dueDate || null,
+                        estimateMinutes: this.estimateMinutes ? Number(this.estimateMinutes) : null
+                    });
+                    if (!resolved.title) {
                         this.hint = 'Add a task name too, for example "Call the dentist tomorrow 30m".';
                         this.$refs.name.focus();
                         return;
                     }
                     this.hint = '';
-                    let title = parsed.title;
-                    const restoredTags = [];
-                    let assignedFromTag = false;
-                    for (const match of parsed.matches) {
-                        if (match.kind !== 'cluster') continue;
-                        const cluster = resolveClusterByName(todos.clusters, String(match.value));
-                        if (cluster && !this.clusterPicked && !effectiveParentId && !assignedFromTag) {
-                            effectiveParentId = cluster.id;
-                            assignedFromTag = true;
-                        } else if (!cluster) {
-                            restoredTags.push(match.raw);
-                        }
-                    }
-                    if (restoredTags.length) {
-                        title = [parsed.title, ...restoredTags].filter(Boolean).join(' ');
-                    }
+                    effectiveParentId = resolved.parentId;
                     const fields = {
                         parentId: effectiveParentId,
-                        dueDate: this.dueDate || parsed.dueDate || null,
-                        ...(parsed.estimateMinutes ? { estimateMinutes: parsed.estimateMinutes } : {}),
+                        dueDate: resolved.dueDate,
+                        ...(resolved.estimateMinutes ? { estimateMinutes: resolved.estimateMinutes } : {}),
                         ...(this.startNow ? { startedAt: new Date().toISOString() } : {})
                     };
-                    id = todos.addTodo(title, fields);
+                    id = todos.addTodo(resolved.title, fields);
                 }
                 const opener = this.opener;
                 this.close(false); // the new row is revealed instead
@@ -327,7 +335,7 @@ const fieldLabel = 'block text-xs font-medium text-gray-500 dark:text-gray-400 m
                         this.$nextTick(() => { this.announce = message; });
                     } else {
                         this.notify(message);
-                        if (opener && opener !== document.body && opener !== document.documentElement && opener.isConnected && opener.getClientRects().length > 0 && opener.focus) {
+                        if (isFocusableActiveElement(opener)) {
                             opener.focus();
                         }
                     }

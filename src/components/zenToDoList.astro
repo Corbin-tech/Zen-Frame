@@ -1,6 +1,7 @@
 <script>
     import { celebrate } from '../lib/confetti';
     import { estimateLabel } from '../lib/estimates';
+    import { dispatchToast } from '../lib/notifications';
 
     document.addEventListener('alpine:init', () => {
         Alpine.data('zenTodoList', () => ({
@@ -83,13 +84,27 @@
                 return this.hasTasks ? Math.round((this.completedCount / this.tasks.length) * 100) : 0;
             },
 
+            get canSkipCluster() {
+                const parentId = this.currentTodo?.parentId;
+                return Boolean(parentId && this.$store.todos.openTasks.some(task => task.parentId !== parentId));
+            },
+
             completeCurrentTodo() {
                 const current = this.currentTodo;
                 if (!current) return;
 
-                this.$store.todos.toggleTodo(current.id);
+                const todos = this.$store.todos;
+                todos.toggleTodo(current.id);
                 // Confetti is for Zen mode only
-                celebrate(this.$store.todos.milestoneOf(current));
+                celebrate(todos.milestoneOf(current));
+                dispatchToast({
+                    title: 'Task completed',
+                    body: current.todo,
+                    actionLabel: 'Undo',
+                    onAction: () => {
+                        if (todos.find(current.id)?.completed) todos.toggleTodo(current.id);
+                    }
+                });
             },
             
             skipTask() {
@@ -156,8 +171,8 @@
                             <span
                                 x-show="currentTodo?.dueDate && $store.settings.zenShowDue"
                                 class="text-xs font-medium px-2 py-0.5 rounded-md"
-                                x-bind:class="currentTodo?.dueDate ? $dates.dueClass(currentTodo.dueDate) : ''"
-                                x-text="currentTodo?.dueDate ? $dates.dueText(currentTodo.dueDate).replace(/^d/, 'D') : ''"
+                                x-bind:class="currentTodo?.dueDate ? $dates.dueClass(currentTodo.dueDate, false, $store.clock.todayKey) : ''"
+                                x-text="currentTodo?.dueDate ? $dates.dueText(currentTodo.dueDate, $store.clock.todayKey).replace(/^d/, 'D') : ''"
                             ></span>
                             <div class="flex flex-col items-center sm:items-start gap-2 pt-2">
                                 <button type="button" x-on:click="toggleFocus" class="btn-primary touch-target px-6 py-2.5">
@@ -188,8 +203,9 @@
                                     type="button"
                                     x-on:click="skipCluster"
                                     x-show="currentTodo?.parentId"
+                                    x-bind:disabled="!canSkipCluster"
                                     aria-label="Skip this cluster of tasks"
-                                    class="touch-target inline-flex items-center justify-center px-3 py-2 rounded-xl text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-900/5 dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
+                                    class="touch-target inline-flex items-center justify-center px-3 py-2 rounded-xl text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-900/5 dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/10 transition-colors disabled:opacity-40 disabled:pointer-events-none"
                                 >
                                     Skip this cluster
                                 </button>

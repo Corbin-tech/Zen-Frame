@@ -229,7 +229,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     <label for="settings-confetti" class="flex items-start justify-between gap-4 cursor-pointer">
                         <span>
                             <span class={label}>Confetti</span>
-                            <span class="block text-xs text-gray-500 dark:text-gray-400">A burst in your color scheme when you finish a task in Next step. Off when your device asks for reduced motion.</span>
+                            <span class="block text-xs text-gray-500 dark:text-gray-400">A burst in your color scheme when you finish a task in Next step or reach a goal. Off when your device asks for reduced motion.</span>
                         </span>
                         <span class="relative shrink-0 mt-0.5">
                             <input
@@ -341,14 +341,14 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                         <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
                     </span>
                     </label>
-                    <div x-show="$store.settings.notifyBlocks" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <div x-show="$store.settings.notifyBlocks" class="flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                         <label for="settings-notify-lead">Remind me</label>
                         <select
                             id="settings-notify-lead"
                             name="settings-notify-lead"
                             x-bind:disabled="!$store.settings.notifyEnabled"
                             x-on:change="$store.settings.update({ notifyBlockLead: Number($event.target.value) })"
-                            class="rounded-lg border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white text-sm py-1.5 focus:border-teal-500 focus:ring-teal-500"
+                            class="min-w-0 max-w-full rounded-lg border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white text-sm py-1.5 focus:border-teal-500 focus:ring-teal-500"
                         >
                             <template x-for="lead in $store.settings.blockLeads" :key="lead">
                                 <option x-bind:value="lead" x-bind:selected="lead === $store.settings.notifyBlockLead" x-text="lead ? `${lead} minutes before` : 'When it starts'"></option>
@@ -376,7 +376,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                         <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
                     </span>
                     </label>
-                    <div x-show="$store.settings.notifyDue" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <div x-show="$store.settings.notifyDue" class="flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                         <label for="settings-notify-due-time">At</label>
                         <input
                             id="settings-notify-due-time"
@@ -385,7 +385,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                             x-bind:value="$store.settings.notifyDueTime"
                             x-bind:disabled="!$store.settings.notifyEnabled"
                             x-on:change="$event.target.value && $store.settings.update({ notifyDueTime: $event.target.value })"
-                            class="rounded-lg border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white text-sm py-1.5 focus:border-teal-500 focus:ring-teal-500"
+                            class="min-w-0 max-w-full rounded-lg border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white text-sm py-1.5 focus:border-teal-500 focus:ring-teal-500"
                         />
                     </div>
 
@@ -523,7 +523,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                                 <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
                             </span>
                         </label>
-                        <div x-show="$store.settings.notifyCloseDay" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <div x-show="$store.settings.notifyCloseDay" class="flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                             <label for="settings-notify-close-day-time">At</label>
                             <input
                                 id="settings-notify-close-day-time"
@@ -532,7 +532,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                                 x-bind:value="$store.settings.notifyCloseDayTime"
                                 x-bind:disabled="!$store.settings.notifyEnabled"
                                 x-on:change="$event.target.value && $store.settings.update({ notifyCloseDayTime: $event.target.value })"
-                                class="rounded-lg border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white text-sm py-1.5 focus:border-teal-500 focus:ring-teal-500"
+                                class="min-w-0 max-w-full rounded-lg border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-white text-sm py-1.5 focus:border-teal-500 focus:ring-teal-500"
                             />
                         </div>
                     </div>
@@ -540,7 +540,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     <button
                         type="button"
                         x-bind:disabled="!$store.settings.notifyEnabled"
-                        x-on:click="window.dispatchEvent(new CustomEvent('app-toast', { detail: { title: 'Test reminder', body: 'Reminders will look like this.' } })); $store.settings.notificationPermission === 'granted' && new Notification('Test reminder', { body: 'Reminders will look like this.', icon: '/favicon.svg' })"
+                        x-on:click="sendTestReminder()"
                         class="hit-area text-sm font-medium text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300"
                     >Send a test reminder</button>
                 </div>
@@ -685,6 +685,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                         type="file"
                         x-ref="file"
                         tabindex="-1"
+                        aria-hidden="true"
                         accept="application/json,.json"
                         class="sr-only"
                         x-on:change="restore($event)"
@@ -712,13 +713,16 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 <script>
     import { exportBackupWithReport, importBackup } from '../lib/storage';
     import { toDateKey } from '../lib/dates';
+    import { isFocusableActiveElement } from '../lib/dom';
     import { focusableElements, trapFocus, whenVisible } from '../lib/focusTrap';
+    import { sendTestReminder } from '../lib/notifications';
     import { setScrollLock } from '../lib/scrollLock';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('settingsPanel', () => ({
             open: false,
             returnFocus: null as HTMLElement | null,
+            sendTestReminder,
 
             openFromEvent(event: CustomEvent<{ section?: string }>) {
                 if (!this.open) {
@@ -757,14 +761,11 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                 if (!restoreFocus) return;
                 this.$nextTick(() => {
                     if (this.open) return;
-                    const isVisible = (el: HTMLElement | null) => Boolean(
-                        el && el !== document.body && el !== document.documentElement && el.isConnected && el.getClientRects().length > 0
-                    );
-                    if (isVisible(target)) {
-                        target!.focus();
+                    if (isFocusableActiveElement(target)) {
+                        target.focus();
                         return;
                     }
-                    const fallback = Array.from(document.querySelectorAll<HTMLElement>('[data-settings-trigger]')).find(isVisible);
+                    const fallback = Array.from(document.querySelectorAll<HTMLElement>('[data-settings-trigger]')).find(isFocusableActiveElement);
                     fallback?.focus();
                 });
             },
@@ -780,18 +781,26 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 
             download() {
                 this.error = '';
-                // Store writes wait out a 250ms beat; land them first so nothing recent is missing
-                (window.Alpine.store('todos') as { writeTodos?: () => void } | undefined)?.writeTodos?.();
-                const { json, skipped } = exportBackupWithReport();
-                const blob = new Blob([json], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `zen-frame-backup-${toDateKey()}.json`;
-                link.click();
-                URL.revokeObjectURL(url);
-                if (skipped.length) {
-                    this.error = `Some unreadable data could not be included in this backup (${skipped.join(', ')}).`;
+                try {
+                    // Store writes wait out a 250ms beat; land them first so nothing recent is missing
+                    (window.Alpine.store('todos') as { writeTodos?: () => void } | undefined)?.writeTodos?.();
+                    const { json, skipped } = exportBackupWithReport();
+                    const blob = new Blob([json], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    try {
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `zen-frame-backup-${toDateKey()}.json`;
+                        link.click();
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
+                    (window.Alpine.store('settings') as { recordBackup?: () => void } | undefined)?.recordBackup?.();
+                    if (skipped.length) {
+                        this.error = `Some unreadable data could not be included in this backup (${skipped.join(', ')}).`;
+                    }
+                } catch {
+                    this.error = 'Could not export backup.';
                 }
             },
 

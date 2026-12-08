@@ -12,6 +12,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
     class="space-y-6"
     x-data="taskManagerPage"
     x-on:keydown.window="tmKeydown($event)"
+    x-on:keydown.escape.window="if (pickerOpen) closePicker()"
     x-on:overlay-opened.window="onOverlayOpened($event.detail)"
     x-on:task-row-menu.window="if (pickerOpen) closePicker(false)"
 >
@@ -351,6 +352,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         x-on:keydown.down.prevent="pickerFocus(1)"
         x-on:keydown.up.prevent="pickerFocus(-1)"
         x-on:focusout="if (!$el.contains($event.relatedTarget)) closePicker(false)"
+        x-on:click.outside="if (pickerOpen) closePicker(false)"
         class="z-40 w-52 py-1.5 rounded-xl bg-white dark:bg-slate-800 shadow-lg ring-1 ring-black/10 dark:ring-white/10 text-sm text-gray-700 dark:text-gray-200"
     >
         <template x-for="cluster in $store.todos.clusters" :key="cluster.id">
@@ -398,6 +400,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
 
 <script>
     import { estimatePicker, chipEstimateLabel } from '../lib/estimates';
+    import { findByAttr, hasOpenDialog, isElementVisible, isTypingTarget } from '../lib/dom';
     import { taskRow } from '../scripts/taskRow';
     import { TM_OVERLAY_NAME, moveAnnouncementText, stepRowIndex, tmKeyIntent } from '../scripts/tmKeys';
     import { TASK_MANAGER_SORT_OPTIONS, sortTasksForDisplay, taskMatchesQuery } from '../lib/taskFilters';
@@ -476,16 +479,18 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
 
         // x-show hides with display:none, which leaves no rects
         isVisible(el) {
-            return Boolean(el && el.getClientRects().length > 0);
+            return isElementVisible(el);
         },
 
         // The DOM facts of the moment a key lands, weighed by the key map
         keyContext(active = document.activeElement, row = active instanceof Element ? active.closest('.task-item[data-task-id]') : null) {
             return {
-                typing: active instanceof Element && Boolean(active.closest('input, textarea, select, [contenteditable]')),
+                typing: isTypingTarget(active),
                 tabActive: this.isVisible(this.$root),
-                overlayOpen: Array.from(document.querySelectorAll('[role="dialog"]')).some(el => this.isVisible(el)),
-                rowMenuOpen: Array.from(this.$root.querySelectorAll('[role="menu"]')).some(el => this.isVisible(el)),
+                overlayOpen: hasOpenDialog(),
+                // Ignore the picker menu while it is fading out after closePicker()
+                rowMenuOpen: Array.from(this.$root.querySelectorAll('[role="menu"]'))
+                    .some(el => (el !== this.$refs.pickerMenu || this.pickerOpen) && this.isVisible(el)),
                 rowFocus: !row ? 'none' : (active === row ? 'row' : 'within')
             };
         },
@@ -565,6 +570,13 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         // #: a small quiet menu of the clusters plus the Inbox. Like every overlay,
         // it announces itself on the window so dialogs and row sheets close first
         openPicker(taskId, row) {
+            const task = this.pickerTask(taskId);
+            if (!task || !row) return;
+            const hasDestination = this.$store.todos.clusters.some(cluster => cluster.id !== task.parentId) || Boolean(task.parentId);
+            if (!hasDestination) {
+                this.announceStatus('Create a cluster first to move tasks.');
+                return;
+            }
             this.pickerTaskId = taskId;
             this.pickerOpener = row;
             const box = row.getBoundingClientRect();
@@ -582,7 +594,7 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
                 }
                 if (at.right > window.innerWidth) this.pickerLeft = Math.max(8, window.innerWidth - at.width - 8);
                 const first = menu.querySelector('button:not([disabled])');
-                if (first) first.focus();
+                if (first && !menu.contains(document.activeElement)) first.focus();
             });
         },
 
@@ -614,15 +626,13 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
             // one in the destination section, so look up the rendered row by task id.
             // If a completed task lands inside a collapsed Completed fold, focus its toggle.
             this.$nextTick(() => {
-                const moved = Array.from(this.$root.querySelectorAll('.task-item[data-task-id]'))
-                    .find(el => el.getAttribute('data-task-id') === taskId);
+                const moved = findByAttr(this.$root, '.task-item[data-task-id]', 'data-task-id', taskId);
                 if (moved && this.isVisible(moved)) {
                     moved.focus();
                     return;
                 }
                 const doneId = `done-${clusterId ?? 'inbox'}`;
-                const doneToggle = Array.from(this.$root.querySelectorAll('button[aria-controls]'))
-                    .find(el => el.getAttribute('aria-controls') === doneId);
+                const doneToggle = findByAttr(this.$root, 'button[aria-controls]', 'aria-controls', doneId);
                 if (doneToggle && this.isVisible(doneToggle)) doneToggle.focus();
             });
         },
@@ -632,9 +642,12 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         },
 
         // Any other overlay opening -- a dialog, a row's "..." sheet -- closes the
-        // picker, the same coordination every other overlay obeys
+        // picker and inherits its return focus, the same coordination every other overlay obeys
         onOverlayOpened(detail) {
-            if (this.pickerOpen && detail && detail.name !== TM_OVERLAY_NAME) this.closePicker(false);
+            if (this.pickerOpen && detail && detail.name !== TM_OVERLAY_NAME) {
+                detail.opener = this.pickerOpener;
+                this.closePicker(false);
+            }
         },
 
         // A dropped task move. The store decides whether it was a real move;

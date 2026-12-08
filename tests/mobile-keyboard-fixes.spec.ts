@@ -23,7 +23,7 @@ test.describe('Phone Board card layout', () => {
     await expect(card).toBeVisible();
 
     const titleBox = await card.locator('p', { hasText: 'Pack dishes' }).boundingBox();
-    const editBtnBox = await card.getByRole('button', { name: /Edit due date and cluster for Pack dishes/ }).boundingBox();
+    const editBtnBox = await card.getByRole('button', { name: /Edit details for Pack dishes/ }).boundingBox();
     expect(titleBox).not.toBeNull();
     expect(editBtnBox).not.toBeNull();
     // Action strip is in normal flow below the card body, never overlapping the title vertically

@@ -1,6 +1,7 @@
 // Task row state for the Task Manager: the touch-screen "..." action sheet (spec item 13). Every
 // mutation goes through the todos store, exactly like the row's inline controls -- the
 // sheet only groups the same actions behind one button.
+import { safeShowPicker } from "../lib/dom";
 
 // The slice of a task the row reads, from the surrounding x-for scope
 interface RowTask {
@@ -25,6 +26,7 @@ interface RowMagics {
     $refs: {
         menu: HTMLElement;
         menuEdit: HTMLButtonElement;
+        overflow?: HTMLButtonElement;
         title: HTMLInputElement;
         due: HTMLInputElement;
     };
@@ -36,6 +38,7 @@ export interface RowState {
     dropEdge: 'top' | 'bottom' | null;
     titleDraft: string;
     menuOpen: boolean;
+    menuUp: boolean;
     opener: HTMLElement | null;
     openMenu(task: RowTask): void;
     closeMenu(restoreFocus?: boolean): void;
@@ -43,6 +46,7 @@ export interface RowState {
     menuFocus(direction: 1 | -1): void;
     moveTask(task: RowTask, direction: -1 | 1, from: HTMLElement, announce: () => void, canReorder?: boolean): void;
     editName(): void;
+    openDuePicker(): void;
     pickDueDate(): void;
     pickEstimate(): void;
 }
@@ -59,19 +63,29 @@ export function taskRow(todos: TodosApi): RowState {
 
         // The "..." action sheet (item 13)
         menuOpen: false,
+        menuUp: false,
         // Where focus came from, so closing the sheet puts it back on the "..." button
         opener: null,
 
         openMenu(this: RowSelf, task: RowTask) {
             this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            this.menuUp = false;
             this.menuOpen = true;
             // Only one row's sheet is open at a time; the rows close each other
             window.dispatchEvent(new CustomEvent('task-row-menu', { detail: { id: task.id } }));
-            this.$nextTick(() => this.$refs.menuEdit.focus());
+            this.$nextTick(() => {
+                const menuRect = this.$refs.menu?.getBoundingClientRect();
+                const rowRect = this.$root?.getBoundingClientRect();
+                if (menuRect && rowRect && menuRect.bottom > window.innerHeight - 8 && rowRect.top > menuRect.height + 8) {
+                    this.menuUp = true;
+                }
+                this.$refs.menuEdit?.focus();
+            });
         },
 
         closeMenu(this: RowSelf, restoreFocus = true) {
             this.menuOpen = false;
+            this.menuUp = false;
             const opener = this.opener;
             this.opener = null;
             if (restoreFocus && opener && opener.isConnected) this.$nextTick(() => opener.focus());
@@ -116,10 +130,14 @@ export function taskRow(todos: TodosApi): RowState {
             this.$nextTick(() => { this.$refs.title.focus(); this.$refs.title.select(); });
         },
 
+        openDuePicker(this: RowSelf) {
+            safeShowPicker(this.$refs.due);
+        },
+
         pickDueDate(this: RowSelf) {
             const due = this.$refs.due;
             this.closeMenu(false);
-            this.$nextTick(() => due.showPicker ? due.showPicker() : due.focus());
+            this.$nextTick(() => safeShowPicker(due));
         },
 
         pickEstimate(this: RowSelf) {

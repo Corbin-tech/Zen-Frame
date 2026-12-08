@@ -7,7 +7,7 @@ const button = 'touch-target rounded-md border border-gray-200 dark:border-slate
 <div
     x-data="estimatePicker"
     x-id="['estimate-options', 'estimate-minutes']"
-    x-on:keydown.escape.stop="if (open) { close(); $refs.chip.focus() }"
+    x-on:keydown.escape.stop="if (open) { close(); $nextTick(() => restoreFocus($root, $refs.chip)) }"
     x-on:focusout="if (open && !$el.contains($event.relatedTarget)) close()"
     x-on:click.outside="if (open) close()"
     class="relative shrink-0 pl-14 sm:pl-0 pb-2 sm:pb-0"
@@ -40,17 +40,17 @@ const button = 'touch-target rounded-md border border-gray-200 dark:border-slate
                     type="button"
                     x-ref={index === 0 ? 'firstPick' : undefined}
                     class={button}
-                    x-on:click={`$store.todos.setEstimate(task.id, ${minutes}); close(); $refs.chip.focus()`}
+                    x-on:click={`$store.todos.setEstimate(task.id, ${minutes}); close(); $nextTick(() => restoreFocus($root, $refs.chip))`}
                 >{minutes} min</button>
             ))}
         </div>
         <div class="flex flex-wrap gap-1">
             <button type="button" class={button} x-on:click="startEditing(task.estimateMinutes ?? null); $nextTick(() => $refs.minutes.focus())">Custom</button>
-            <button type="button" class={button} x-on:click="$store.todos.setEstimate(task.id, null); close(); $refs.chip.focus()">Clear</button>
+            <button type="button" class={button} x-on:click="$store.todos.setEstimate(task.id, null); close(); $nextTick(() => restoreFocus($root, $refs.chip))">Clear</button>
         </div>
         <form
             x-bind:class="{ hidden: !editing }"
-            x-on:submit.prevent="if (saveMinutes !== null) { $store.todos.setEstimate(task.id, saveMinutes); close(); $refs.chip.focus() }"
+            x-on:submit.prevent="if (saveMinutes !== null) { $store.todos.setEstimate(task.id, saveMinutes); close(); $nextTick(() => restoreFocus($root, $refs.chip)) }"
             class="space-y-1"
         >
             <label x-bind:for="$id('estimate-minutes')" class="text-xs font-medium">Minutes</label>

@@ -25,7 +25,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
     x-data="{
         baseTitle: document.title,
         get today() {
-            const key = this.$dates.toDateKey();
+            const key = this.$store.clock.todayKey;
             const sessions = this.$store.pomoState.sessions.filter(session => this.$dates.toDateKey(new Date(session.completedAt)) === key);
             return { count: sessions.length, minutes: sessions.reduce((sum, session) => sum + session.minutes, 0) };
         },
@@ -121,6 +121,23 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                         class="w-12 border-0 bg-transparent px-1 py-1 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-white focus:ring-2 focus:ring-inset focus:ring-teal-500"
                     />
                     <button type="button" x-on:click="$store.pomoState.stepCustom('break', 1)" aria-label="Increase break minutes" class="px-2 py-1 rounded-r-lg text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">+</button>
+                </div>
+                <span class="text-xs text-gray-500 dark:text-gray-400">min</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <label for="pomo-custom-long-break" class="font-medium text-gray-600 dark:text-gray-300">Long break</label>
+                <div class="inline-flex items-center rounded-lg ring-1 ring-black/10 dark:ring-white/10 bg-white dark:bg-slate-800">
+                    <button type="button" x-on:click="$store.pomoState.stepCustom('longBreak', -5)" aria-label="Decrease long break minutes" class="px-2 py-1 rounded-l-lg text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">−</button>
+                    <input
+                        id="pomo-custom-long-break"
+                        type="number"
+                        min="1"
+                        max="60"
+                        x-bind:value="$store.pomoState.custom.longBreak"
+                        x-on:change="setCustom('longBreak', $event.target)"
+                        class="w-12 border-0 bg-transparent px-1 py-1 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-white focus:ring-2 focus:ring-inset focus:ring-teal-500"
+                    />
+                    <button type="button" x-on:click="$store.pomoState.stepCustom('longBreak', 5)" aria-label="Increase long break minutes" class="px-2 py-1 rounded-r-lg text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">+</button>
                 </div>
                 <span class="text-xs text-gray-500 dark:text-gray-400">min</span>
             </div>
@@ -246,6 +263,13 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     x-text="$store.pomoState.isBreak ? ($store.pomoState.isLongBreak ? 'Start long break' : 'Start break') : 'Start focus'"
                 ></button>
                 <button
+                    x-show="$store.pomoState.lastCompleted && !$store.pomoState.lastCompleted.wasBreak"
+                    x-cloak
+                    type="button"
+                    @click="$store.pomoState.extendFocus(5)"
+                    class="btn-secondary px-4 py-2.5"
+                >+5 min focus</button>
+                <button
                     type="button"
                     @click="$store.pomoState.skipPhase()"
                     class="btn-secondary px-4 py-2.5"
@@ -264,6 +288,15 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
             </button>
 
             <button
+                x-show="!$store.pomoState.isBreak && $store.pomoState.started"
+                x-cloak
+                type="button"
+                @click="$store.pomoState.extendFocus(5)"
+                class="btn-secondary px-3.5 py-2.5"
+                aria-label="Add 5 minutes to focus"
+            >+5 min</button>
+
+            <button
                 x-show="$store.pomoState.started"
                 x-cloak
                 type="button"
@@ -272,6 +305,17 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
             >
                 <Icon name="repeat" class="h-4 w-4" />
                 Reset
+            </button>
+
+            <button
+                x-show="!$store.pomoState.isBreak && $store.pomoState.started && $store.pomoState.elapsedSeconds >= 60"
+                x-cloak
+                type="button"
+                @click="$store.pomoState.finishEarly(true)"
+                class="btn-secondary px-4 py-2.5"
+            >
+                <Icon name="check" class="h-4 w-4 mr-1.5" />
+                <span x-text="`Log ${$store.pomoState.elapsedMinutes}m & finish`"></span>
             </button>
 
             <button

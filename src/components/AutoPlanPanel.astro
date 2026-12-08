@@ -150,6 +150,7 @@ const timeSelect = 'rounded-lg border-gray-200 dark:border-slate-600 bg-white da
 
 <script>
     import { formatWeekdays } from '../lib/dates';
+    import { createId } from '../lib/id';
     import { plan, undo } from '../lib/autoPlanPanel';
 
     const DEFAULT_WINDOW = { weekdays: [1, 2, 3, 4, 5], start: 18 * 60, end: 21 * 60 };
@@ -190,7 +191,7 @@ const timeSelect = 'rounded-lg border-gray-200 dark:border-slate-600 bg-white da
             },
 
             addWindow() {
-                this.saveWindows([...this.windows, { id: crypto.randomUUID(), ...DEFAULT_WINDOW, weekdays: [...DEFAULT_WINDOW.weekdays] }]);
+                this.saveWindows([...this.windows, { id: createId(), ...DEFAULT_WINDOW, weekdays: [...DEFAULT_WINDOW.weekdays] }]);
             },
 
             removeWindow(id) {

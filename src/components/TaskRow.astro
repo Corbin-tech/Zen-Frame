@@ -22,7 +22,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
     x-on:task-dragleave="dropEdge = null"
     x-on:keydown.self="rowKeydown($event, task)"
     x-on:task-row-menu.window="if (menuOpen && $event.detail.id !== task.id) closeMenu(false)"
-    x-on:overlay-opened.window="if (menuOpen) closeMenu(false)"
+    x-on:overlay-opened.window="if (menuOpen) { $event.detail.opener = opener; closeMenu(false); }"
     x-on:keydown.escape.window="if (menuOpen) closeMenu()"
     x-bind:class="dropEdge && sortBy === 'manual' ? `drop-${dropEdge}` : ''"
     x-bind:id="`item-${task.id}`"
@@ -95,16 +95,16 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
                 <!-- Due date: the chip opens the browser date picker. Tasks started on the board say so. -->
                 <button
                     type="button"
-                    x-on:click="$refs.due.showPicker ? $refs.due.showPicker() : $refs.due.focus()"
+                    x-on:click="openDuePicker()"
                     class="flex items-center gap-1 touch-target text-xs font-medium px-2 py-1 rounded-md transition-opacity"
                     x-bind:class="task.dueDate
-                        ? $dates.dueClass(task.dueDate, task.completed)
+                        ? $dates.dueClass(task.dueDate, task.completed, $store.clock.todayKey)
                         : 'row-due-add text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 sm:opacity-0 sm:group-hover/task:opacity-100 sm:group-focus-within/task:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100'"
                     x-bind:title="task.dueDate ? 'Due ' + $dates.formatDate(task.dueDate, { weekday: 'long', month: 'long', day: 'numeric' }) : 'Set a due date'"
-                    x-bind:aria-label="task.dueDate ? $dates.dueText(task.dueDate) + '. Change due date' : 'Set a due date'"
+                    x-bind:aria-label="task.dueDate ? $dates.dueText(task.dueDate, $store.clock.todayKey) + '. Change due date' : 'Set a due date'"
                 >
                     <Icon name="calendar" class="w-3.5 h-3.5" />
-                    <span x-show="task.dueDate" x-text="task.dueDate ? $dates.dueLabel(task.dueDate) : ''"></span>
+                    <span x-show="task.dueDate" x-text="task.dueDate ? $dates.dueLabel(task.dueDate, $store.clock.todayKey) : ''"></span>
                 </button>
                 <input name="task-due-date"
                     type="date"
@@ -121,16 +121,16 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
             <button
                 type="button"
                 x-show="!task.completed"
-                x-on:click="$store.todos.toggleFocusTask(task.id)"
+                x-on:click="$store.todos.toggleFocusTask(task.id, $store.clock.todayKey)"
                 class="inline-flex items-center justify-center touch-target p-1 rounded-md transition-all shrink-0"
-                x-bind:class="$store.todos.isFocusFor(task)
+                x-bind:class="$store.todos.isFocusFor(task, $store.clock.todayKey)
                     ? 'text-warmth-deep dark:text-warmth opacity-100'
                     : 'row-inline text-gray-400 hover:text-warmth-deep dark:text-gray-500 dark:hover:text-warmth sm:opacity-0 sm:group-hover/task:opacity-100 sm:group-focus-within/task:opacity-100 focus:opacity-100'"
-                x-bind:aria-pressed="$store.todos.isFocusFor(task)"
-                x-bind:title="$store.todos.isFocusFor(task) ? 'Starred for today (Big 3)' : 'Star for today (Big 3)'"
-                x-bind:aria-label="$store.todos.isFocusFor(task) ? `Remove ${task.todo || 'task'} from today's Big 3` : `Star ${task.todo || 'task'} for today's Big 3`"
+                x-bind:aria-pressed="$store.todos.isFocusFor(task, $store.clock.todayKey)"
+                x-bind:title="$store.todos.isFocusFor(task, $store.clock.todayKey) ? 'Starred for today (Big 3)' : 'Star for today (Big 3)'"
+                x-bind:aria-label="$store.todos.isFocusFor(task, $store.clock.todayKey) ? `Remove ${task.todo || 'task'} from today's Big 3` : `Star ${task.todo || 'task'} for today's Big 3`"
             >
-                <Icon name="star" class="w-4 h-4" x-bind:class="$store.todos.isFocusFor(task) && 'fill-current'" />
+                <Icon name="star" class="w-4 h-4" x-bind:class="$store.todos.isFocusFor(task, $store.clock.todayKey) && 'fill-current'" />
             </button>
 
             <!-- Task actions: inline on desktop, behind the "..." sheet on touch -->
@@ -147,7 +147,7 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
 
             <!-- The "..." overflow button (item 13): touch screens and narrow windows -->
             <div class="row-overflow shrink-0 ml-auto flex items-center">
-                <button type="button" x-ref="overflow"
+                <button type="button" x-ref="overflow" data-row-overflow
                     x-on:click="toggleMenu(task)"
                     aria-haspopup="menu"
                     x-bind:aria-expanded="menuOpen"
@@ -172,16 +172,18 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
         x-on:keydown.escape.stop="closeMenu()"
         x-on:keydown.down.prevent="menuFocus(1)"
         x-on:keydown.up.prevent="menuFocus(-1)"
-        x-on:focusout="if (!$el.contains($event.relatedTarget)) closeMenu(false)"
-        class="absolute right-1 top-full mt-1 z-40 w-52 py-1.5 rounded-xl bg-white dark:bg-slate-800 shadow-lg ring-1 ring-black/10 dark:ring-white/10 text-sm text-gray-700 dark:text-gray-200"
+        x-on:focusout="if (!$el.contains($event.relatedTarget) && $event.relatedTarget !== $refs.overflow) closeMenu(false)"
+        x-on:click.outside="if (menuOpen && !$refs.overflow?.contains($event.target)) closeMenu(false)"
+        x-bind:class="menuUp ? 'bottom-full mb-1' : 'top-full mt-1'"
+        class="absolute right-1 z-40 w-52 py-1.5 rounded-xl bg-white dark:bg-slate-800 shadow-lg ring-1 ring-black/10 dark:ring-white/10 text-sm text-gray-700 dark:text-gray-200"
     >
         <button type="button" role="menuitem" x-ref="menuEdit" x-on:click="editName()" class={menuItem}>
             <Icon name="pencil" class="w-4 h-4 shrink-0 text-gray-400" />
             <span>Edit name</span>
         </button>
-        <button type="button" role="menuitem" x-show="!task.completed" x-on:click="$store.todos.toggleFocusTask(task.id); closeMenu()" class={menuItem}>
-            <Icon name="star" class="w-4 h-4 shrink-0" x-bind:class="$store.todos.isFocusFor(task) ? 'text-warmth-deep dark:text-warmth fill-current' : 'text-gray-400'" />
-            <span x-text="$store.todos.isFocusFor(task) ? 'Remove from today’s focus' : 'Star for today’s focus'"></span>
+        <button type="button" role="menuitem" x-show="!task.completed" x-on:click="$store.todos.toggleFocusTask(task.id, $store.clock.todayKey); closeMenu()" class={menuItem}>
+            <Icon name="star" class="w-4 h-4 shrink-0" x-bind:class="$store.todos.isFocusFor(task, $store.clock.todayKey) ? 'text-warmth-deep dark:text-warmth fill-current' : 'text-gray-400'" />
+            <span x-text="$store.todos.isFocusFor(task, $store.clock.todayKey) ? 'Remove from today’s focus' : 'Star for today’s focus'"></span>
         </button>
         <button type="button" role="menuitem" x-on:click="pickDueDate()" class={menuItem}>
             <Icon name="calendar" class="w-4 h-4 shrink-0 text-gray-400" />
@@ -190,6 +192,14 @@ const menuDanger = 'hover:!text-red-600 hover:!bg-red-50 dark:hover:!text-red-40
         <button type="button" role="menuitem" x-on:click="pickEstimate()" class={menuItem}>
             <Icon name="clock" class="w-4 h-4 shrink-0 text-gray-400" />
             <span x-text="task.estimateMinutes ? 'Change estimate' : 'Set estimate'"></span>
+        </button>
+        <button type="button" role="menuitem"
+            x-show="$store.todos.clusters.length > 0 || Boolean(task.parentId)"
+            x-on:click="const row = $el.closest('.task-item'); closeMenu(false); $nextTick(() => openPicker(task.id, row))"
+            class={menuItem}
+        >
+            <Icon name="stack" class="w-4 h-4 shrink-0 text-gray-400" />
+            <span>Move to cluster…</span>
         </button>
         <button type="button" role="menuitem"
             x-on:click="moveTask(task, -1, $event.currentTarget, () => announceMoveFor(task.id), sortBy === 'manual')"

@@ -216,14 +216,27 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                                     <span
                                         x-show="task.dueDate"
                                         class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-medium"
-                                        x-bind:class="task.dueDate ? $dates.dueClass(task.dueDate, task.completed) : ''"
-                                        x-text="task.dueDate ? $dates.dueLabel(task.dueDate) : ''"
+                                        x-bind:class="task.dueDate ? $dates.dueClass(task.dueDate, task.completed, $store.clock.todayKey) : ''"
+                                        x-text="task.dueDate ? $dates.dueLabel(task.dueDate, $store.clock.todayKey) : ''"
                                     ></span>
+                                    <span
+                                        x-show="task.estimateMinutes"
+                                        class="inline-flex items-center px-1.5 py-0.5 rounded-md font-medium bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300"
+                                        x-text="task.estimateMinutes ? estimateLabel(task.estimateMinutes) : ''"
+                                    ></span>
+                                    <span
+                                        x-show="!task.completed && $store.todos.isFocusFor(task, $store.clock.todayKey)"
+                                        class="inline-flex items-center gap-0.5 text-warmth-deep dark:text-warmth"
+                                        title="Starred for today (Big 3)"
+                                    >
+                                        <Icon name="star" class="w-3.5 h-3.5 fill-current" />
+                                        <span class="sr-only">Today's Big 3</span>
+                                    </span>
                                     <span x-show="repeats(task.id)" class="inline-flex items-center text-gray-500 dark:text-gray-400" title="Repeats on the schedule">
                                         <Icon name="repeat" class="w-3.5 h-3.5" />
                                         <span class="sr-only">Repeats</span>
                                     </span>
-                                    <span x-show="column.id === 'doing' && task.startedAt && !isStalled(task)" class="text-gray-500 dark:text-gray-400" x-text="task.startedAt ? `Started ${$dates.daysAgoText($dates.toDateKey(new Date(task.startedAt)))}` : ''"></span>
+                                    <span x-show="column.id === 'doing' && task.startedAt && !isStalled(task)" class="text-gray-500 dark:text-gray-400" x-text="task.startedAt ? `Started ${$dates.daysAgoText($dates.toDateKey(new Date(task.startedAt)), $store.clock.todayKey)}` : ''"></span>
                                     <!-- In progress for a while: a nudge to finish it or move it back -->
                                     <span
                                         x-show="column.id === 'doing' && isStalled(task)"
@@ -233,38 +246,78 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                                         <Icon name="clock" class="w-3 h-3" />
                                         <span x-text="`Stalled ${$plural(daysInProgress(task), 'day')}`"></span>
                                     </span>
-                                    <span x-show="column.id === 'done' && task.completedAt" class="text-gray-500 dark:text-gray-400" x-text="task.completedAt ? `Done ${$dates.daysAgoText($dates.toDateKey(new Date(task.completedAt)))}` : ''"></span>
+                                    <span x-show="column.id === 'done' && task.completedAt" class="text-gray-500 dark:text-gray-400" x-text="task.completedAt ? `Done ${$dates.daysAgoText($dates.toDateKey(new Date(task.completedAt)), $store.clock.todayKey)}` : ''"></span>
                                 </div>
                             </div>
 
-                            <!-- Quick edit: due date and cluster -->
+                            <!-- Quick edit: title, due date, cluster, estimate, and Daily Big 3 -->
                             <div x-show="mode === 'details'" x-cloak class="px-4 pb-3">
-                                <div class="pl-7 grid grid-cols-2 gap-2">
-                                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                                        Due
+                                <div class="pl-7 space-y-2">
+                                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        Title
                                         <input
-                                            type="date"
-                                            name="board-task-due"
+                                            type="text"
+                                            name="board-task-title"
                                             class={`${field} mt-0.5 block w-full`}
-                                            x-bind:value="task.dueDate || ''"
-                                            x-on:change="$store.todos.setDueDate(task.id, $event.target.value)"
+                                            x-bind:value="task.todo"
+                                            x-on:change="$store.todos.updateTask(task.id, { todo: $event.target.value })"
+                                            x-on:keydown.enter.prevent="$event.target.blur()"
                                         />
                                     </label>
-                                    <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                                        Cluster
-                                        <select name="board-task-cluster" class={`${field} mt-0.5 block w-full`} x-on:change="$store.todos.updateTask(task.id, { parentId: $event.target.value || null })">
-                                            <option value="" x-bind:selected="!task.parentId">No cluster</option>
-                                            <template x-for="cluster in $store.todos.clusters" :key="cluster.id">
-                                                <option x-bind:value="cluster.id" x-bind:selected="task.parentId === cluster.id" x-text="cluster.todo"></option>
-                                            </template>
-                                        </select>
-                                    </label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                                            Due
+                                            <input
+                                                type="date"
+                                                name="board-task-due"
+                                                class={`${field} mt-0.5 block w-full`}
+                                                x-bind:value="task.dueDate || ''"
+                                                x-on:change="$store.todos.setDueDate(task.id, $event.target.value)"
+                                            />
+                                        </label>
+                                        <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                                            Cluster
+                                            <select name="board-task-cluster" class={`${field} mt-0.5 block w-full`} x-on:change="$store.todos.updateTask(task.id, { parentId: $event.target.value || null })">
+                                                <option value="" x-bind:selected="!task.parentId">No cluster</option>
+                                                <template x-for="cluster in $store.todos.clusters" :key="cluster.id">
+                                                    <option x-bind:value="cluster.id" x-bind:selected="task.parentId === cluster.id" x-text="cluster.todo"></option>
+                                                </template>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <div class="flex items-end gap-2">
+                                        <label class="flex-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                                            Estimate
+                                            <select name="board-task-estimate" class={`${field} mt-0.5 block w-full`} x-on:change="$store.todos.setEstimate(task.id, $event.target.value ? Number($event.target.value) : null)">
+                                                <option value="" x-bind:selected="!task.estimateMinutes">No estimate</option>
+                                                <template x-for="m in [5, 15, 25, 30, 45, 60, 90, 120]" :key="m">
+                                                    <option x-bind:value="m" x-bind:selected="task.estimateMinutes === m" x-text="estimateLabel(m)"></option>
+                                                </template>
+                                                <template x-if="task.estimateMinutes && ![5, 15, 25, 30, 45, 60, 90, 120].includes(task.estimateMinutes)">
+                                                    <option x-bind:value="task.estimateMinutes" selected x-text="estimateLabel(task.estimateMinutes)"></option>
+                                                </template>
+                                            </select>
+                                        </label>
+                                        <button
+                                            type="button"
+                                            x-show="!task.completed"
+                                            x-on:click="$store.todos.toggleFocusTask(task.id, $store.clock.todayKey)"
+                                            x-bind:aria-pressed="$store.todos.isFocusFor(task, $store.clock.todayKey)"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors"
+                                            x-bind:class="$store.todos.isFocusFor(task, $store.clock.todayKey)
+                                                ? 'border-warmth-deep/40 bg-warmth/15 text-warmth-deep dark:border-warmth/40 dark:text-warmth'
+                                                : 'border-gray-200 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:border-warmth-deep/40'"
+                                        >
+                                            <Icon name="star" class="w-3.5 h-3.5" x-bind:class="$store.todos.isFocusFor(task, $store.clock.todayKey) && 'fill-current'" />
+                                            <span x-text="$store.todos.isFocusFor(task, $store.clock.todayKey) ? 'Big 3' : 'Star'"></span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- Card actions: hover/focus overlay with a pointer; normal-flow footer row on touch so titles never get covered -->
                             <div class="absolute top-2 right-2 flex items-center gap-0.5 rounded-lg bg-white/90 dark:bg-slate-700/90 backdrop-blur-sm opacity-0 group-hover/card:opacity-100 group-focus/card:opacity-100 focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:opacity-100 [@media(hover:none)]:justify-end [@media(hover:none)]:px-3 [@media(hover:none)]:py-1 [@media(hover:none)]:border-t [@media(hover:none)]:border-black/5 dark:[@media(hover:none)]:border-white/5 [@media(hover:none)]:rounded-none [@media(hover:none)]:bg-transparent [@media(hover:none)]:backdrop-blur-none transition-opacity">
-                                <button type="button" class={iconButton} x-on:click="mode = mode === 'details' ? 'view' : 'details'" x-bind:aria-expanded="mode === 'details'" x-bind:aria-label="`Edit due date and cluster for ${task.todo || 'task'}`" title="Due date and cluster">
+                                <button type="button" class={iconButton} x-on:click="mode = mode === 'details' ? 'view' : 'details'" x-bind:aria-expanded="mode === 'details'" x-bind:aria-label="`Edit details for ${task.todo || 'task'}`" title="Edit details">
                                     <Icon name="pencil" class="w-3.5 h-3.5" />
                                 </button>
                                 <!-- With a mouse, drag or [ and ] move cards; touch screens keep the arrows -->
@@ -343,8 +396,10 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
 </div>
 
 <script>
+    import { findByAttr } from '../lib/dom';
     import { totalLabel } from '../lib/estimates';
     import { loadString, saveString } from '../lib/storage';
+    import { TASK_MANAGER_SORT_OPTIONS, estimateChipLabel, sortTasksForDisplay, taskMatchesQuery } from '../lib/taskFilters';
 
     // Columns in order. A task's column comes from $store.todos.boardColumn().
     const COLUMNS = [
@@ -360,6 +415,11 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
     // Days in progress before a card is marked stalled
     const STALLED_DAYS = 3;
 
+    function cleanWipLimit(raw) {
+        const value = Number(raw);
+        return Number.isInteger(value) && value >= 0 ? value : 0;
+    }
+
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('board', () => ({
             columns: COLUMNS,
@@ -367,13 +427,11 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
             adding: null,
             newTask: '',
             doneLimit: DONE_LIMIT,
-            sortOptions: [
-                { id: 'manual', label: 'My order' },
-                { id: 'due', label: 'Carried over first' }
-            ],
+            sortOptions: TASK_MANAGER_SORT_OPTIONS,
             sortBy: loadString(SORT_KEY) === 'due' ? 'due' : 'manual',
             search: '',
-            wipLimit: Number(loadString(WIP_KEY)) || 0,
+            wipLimit: cleanWipLimit(loadString(WIP_KEY)),
+            estimateLabel: estimateChipLabel,
 
             init() {
                 this.$watch('clusterFilter', (value) => saveString(FILTER_KEY, value));
@@ -389,15 +447,15 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
 
             get tasks() {
                 const filter = this.activeFilter;
-                const query = this.search.trim().toLowerCase();
                 return this.$store.todos.items.filter(item => !item.isCluster && (
                     filter === 'all' || (filter === 'none' ? !item.parentId : item.parentId === filter)
-                ) && (!query || item.todo.toLowerCase().includes(query)));
+                ) && taskMatchesQuery(item, this.search));
             },
 
             setWipLimit(limit) {
-                this.wipLimit = limit;
-                saveString(WIP_KEY, String(limit));
+                const cleaned = cleanWipLimit(limit);
+                this.wipLimit = cleaned;
+                saveString(WIP_KEY, String(cleaned));
             },
 
             get totalDoingCount() {
@@ -409,7 +467,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
             },
 
             daysInProgress(task) {
-                return task.startedAt ? this.$dates.daysBetween(this.$dates.toDateKey(new Date(task.startedAt)), this.$dates.toDateKey()) : 0;
+                return task.startedAt ? this.$dates.daysBetween(this.$dates.toDateKey(new Date(task.startedAt)), this.$store.clock.todayKey) : 0;
             },
 
             isStalled(task) {
@@ -422,14 +480,16 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                 if (event.key !== '[' && event.key !== ']') return;
                 event.preventDefault();
                 this.step(task, event.key === '[' ? -1 : 1);
-                this.$nextTick(() => document.querySelector(`.board-card[data-task-id="${task.id}"]`)?.focus());
+                this.$nextTick(() => findByAttr(document, '.board-card', 'data-task-id', task.id)?.focus());
             },
 
-            // Clearing removes finished tasks everywhere; Insights keeps their history
+            // Clearing respects the active cluster filter; the store's Undo toast covers recovery
             clearDone() {
-                const count = this.$store.todos.items.filter(item => !item.isCluster && item.completed).length;
-                if (confirm(`Clear ${count} finished ${count === 1 ? 'task' : 'tasks'} from every list? They still count in Insights.`)) {
+                const filter = this.activeFilter;
+                if (filter === 'all') {
                     this.$store.todos.deleteCompleted();
+                } else {
+                    this.$store.todos.clearClusterCompleted(filter === 'none' ? null : filter);
                 }
             },
 
@@ -465,7 +525,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
             },
 
             isOverdue(task) {
-                return !task.completed && Boolean(task.dueDate) && this.$dates.dueTone(task.dueDate) === 'overdue';
+                return !task.completed && Boolean(task.dueDate) && this.$dates.dueTone(task.dueDate, this.$store.clock.todayKey) === 'overdue';
             },
 
             get overdueCount() {
@@ -479,8 +539,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-1 rou
                 if (column === 'done') {
                     return tasks.sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
                 }
-                if (this.sortBy !== 'due') return tasks;
-                return tasks.sort((a, b) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31'));
+                return sortTasksForDisplay(tasks, this.sortBy);
             },
 
             visibleTasksIn(column) {

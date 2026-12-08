@@ -115,8 +115,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                                     <span
                                         x-show="task.dueDate"
                                         class="shrink-0 font-medium px-1 rounded"
-                                        x-bind:class="task.dueDate ? $dates.dueClass(task.dueDate) : ''"
-                                        x-text="task.dueDate ? $dates.dueLabel(task.dueDate) : ''"
+                                        x-bind:class="task.dueDate ? $dates.dueClass(task.dueDate, false, todayKey) : ''"
+                                        x-text="task.dueDate ? $dates.dueLabel(task.dueDate, todayKey) : ''"
                                     ></span>
                                 </p>
                             </div>
@@ -415,8 +415,12 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     </div>
                 </div>
 
-                <!-- Time -->
+                <!-- Date & Time -->
                 <div class="space-y-3">
+                    <div x-show="!repeats">
+                        <label for="block-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
+                        <input id="block-date" name="block-date" type="date" x-model="blockDate" class="block w-full rounded-lg border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:border-teal-500 focus:ring-teal-500" />
+                    </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="block-start" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start</label>
@@ -426,7 +430,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         </div>
                         <div>
                             <label for="block-end" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End</label>
-                            <select id="block-end" x-model="endTime" x-on:change="length = unestimatedLength = duration" class="block w-full rounded-lg border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:border-teal-500 focus:ring-teal-500">
+                            <select id="block-end" x-model="endTime" x-on:change="if (duration > 0) length = unestimatedLength = duration" class="block w-full rounded-lg border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:border-teal-500 focus:ring-teal-500">
                                 {endOptions.map((option) => <option value={option.value}>{option.label}</option>)}
                             </select>
                         </div>
@@ -520,7 +524,9 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
 
 <script>
     import { dates } from '../lib/dates';
+    import { isFocusableActiveElement } from '../lib/dom';
     import { blockMinutes } from '../lib/estimates';
+    import { createId } from '../lib/id';
     import { DAY_START, DAY_END, HOUR_HEIGHT, SLOT_MINUTES } from '../lib/timeline';
     import { windowsOn } from '../lib/autoPlan';
     import { trapFocus } from '../lib/focusTrap';
@@ -534,7 +540,6 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('schedule', () => ({
-            now: new Date(),
             selectedDate: dates.toDateKey(),
             viewMonth: new Date().getMonth(),
             viewYear: new Date().getFullYear(),
@@ -549,6 +554,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             editingItemId: null,
             initialBlockDone: false,
             blockDone: false,
+            blockDate: dates.toDateKey(),
             opener: null, // Element to focus again when the editor closes
             taskMode: 'existing',
             selectedTaskId: '',
@@ -564,8 +570,6 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             repeatUntil: '',
 
             init() {
-                // Keeps the current-time line and "today" up to date
-                setInterval(() => { this.now = new Date(); }, 60 * 1000);
                 this.$watch('selectedDate', () => this.$nextTick(() => this.scrollToFocus()));
 
                 // The tab can be hidden at load, where scrolling does nothing.
@@ -578,11 +582,11 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             },
 
             get todayKey() {
-                return dates.toDateKey(this.now);
+                return this.$store.clock.todayKey;
             },
 
             get nowMinutes() {
-                return dates.minutesNow(this.now);
+                return dates.minutesNow(this.$store.clock.now);
             },
 
             get isNowVisible() {
@@ -758,7 +762,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
 
             durationFor(taskId, fallback = DEFAULT_LENGTH) {
                 const estimate = taskId ? this.$store.todos.find(taskId)?.estimateMinutes : null;
-                return estimate ? blockMinutes(estimate) : fallback;
+                const buffer = this.$store.settings?.estimateBuffer ?? 1;
+                return estimate ? blockMinutes(estimate, buffer) : fallback;
             },
 
             rangeAt(clientY, length = DEFAULT_LENGTH) {
@@ -906,7 +911,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 const { start, end } = this.rangeAt(clientY, this.durationFor(taskId));
                 this.resetDrag();
                 this.$store.todos.saveScheduledItem({
-                    id: crypto.randomUUID(),
+                    id: createId(),
                     taskId,
                     date: this.selectedDate,
                     startTimeMinutes: start,
@@ -941,9 +946,13 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 return this.$store.todos.scheduledItems.find(item => item.id === this.editingItemId) ?? null;
             },
 
-            // A repeating block keeps its first day when it is edited on a later day
+            // A repeating block keeps its first day when it is edited on a later day; one-off blocks use the Date picker
+            get effectiveDate() {
+                return dates.isDateKey(this.blockDate) ? this.blockDate : this.selectedDate;
+            },
+
             get repeatStart() {
-                return this.repeats && this.editingItem?.repeat ? this.editingItem.date : this.selectedDate;
+                return this.repeats && this.editingItem?.repeat ? this.editingItem.date : this.effectiveDate;
             },
 
             get repeatError() {
@@ -976,7 +985,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         const inWindow = item.date >= this.repeatStart && (!this.repeatUntil || item.date <= this.repeatUntil);
                         return inWindow && this.repeatDays.includes(dates.fromDateKey(item.date).getDay());
                     })
-                    : this.itemsForDay.filter(overlapsTime);
+                    : this.$store.todos.scheduledItemsOn(this.effectiveDate).filter(overlapsTime);
                 return candidates.map(item => `${this.$store.todos.find(item.taskId)?.todo ?? 'a block'} (${this.formatRange(item.startTimeMinutes, item.endTimeMinutes)})`);
             },
 
@@ -987,10 +996,13 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             },
 
             openModal(start, end, item = null, taskId = '') {
-                const opened = { name: 'schedule' };
-                window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
-                this.opener = opened.opener || document.activeElement;
+                if (!this.showModal) {
+                    const opened = { name: 'schedule' };
+                    window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
+                    this.opener = opened.opener || document.activeElement;
+                }
                 this.editingItemId = item?.id ?? null;
+                this.blockDate = item && !item.repeat ? item.date : this.selectedDate;
                 this.initialBlockDone = this.blockDone = item ? this.$store.todos.isBlockDone(item, this.selectedDate) : false;
                 this.taskMode = 'existing';
                 this.selectedTaskId = item?.taskId ?? '';
@@ -999,7 +1011,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 this.newTaskDueDate = '';
                 this.startTime = dates.toTimeValue(start);
                 this.endTime = dates.toTimeValue(end);
-                this.length = this.unestimatedLength = end - start;
+                this.length = this.unestimatedLength = Math.max(SLOT_MINUTES, end - start);
                 if (!item && taskId) this.selectBlockTarget(taskId);
                 this.repeats = Boolean(item?.repeat);
                 this.repeatDays = item?.repeat ? [...item.repeat.weekdays] : [dates.fromDateKey(this.selectedDate).getDay()];
@@ -1029,7 +1041,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 setScrollLock('schedule', false); // editingItemId stays until the next open, so the editor doesn't change while it fades out
                 this.opener = null;
                 if (!restoreFocus) return;
-                this.$nextTick(() => (opener?.isConnected && opener.focus ? opener : this.$refs.scroller).focus());
+                this.$nextTick(() => (isFocusableActiveElement(opener) ? opener : this.$refs.scroller).focus());
             },
 
             pickFirstMatch() {
@@ -1046,8 +1058,9 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             },
 
             setDuration(minutes) {
-                this.length = minutes;
-                this.endTime = dates.toTimeValue(Math.min(this.startMinutes + minutes, DAY_END));
+                const safe = Math.max(SLOT_MINUTES, Number.isFinite(minutes) ? minutes : DEFAULT_LENGTH);
+                this.length = safe;
+                this.endTime = dates.toTimeValue(Math.min(this.startMinutes + safe, DAY_END));
             },
 
             toggleRepeatDay(day) {
@@ -1060,8 +1073,17 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                 if (!this.canSave) return;
 
                 const item = this.editingItem;
-                if (item && this.blockDone !== this.initialBlockDone) {
+                const doneChanged = Boolean(item && this.blockDone !== this.initialBlockDone);
+                const convertingToRepeat = Boolean(item && !item.repeat && this.repeats);
+                const convertingFromRepeat = Boolean(item && item.repeat && !this.repeats);
+
+                // When converting repeating -> one-off, apply Done to the repeating item first
+                // so saveScheduledItem carries that day's tick cleanly into task completion.
+                if (doneChanged && convertingFromRepeat) {
                     this.$store.todos.setBlockDone(item, this.selectedDate, this.blockDone);
+                } else if (doneChanged && convertingToRepeat && !this.blockDone && this.initialBlockDone) {
+                    // Reopen a completed one-off task when converting to a repeating routine unchecked
+                    this.$store.todos.toggleTodo(item.taskId);
                 }
 
                 let taskId = this.selectedTaskId;
@@ -1072,21 +1094,39 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     });
                 }
 
-                this.$store.todos.saveScheduledItem({
-                    id: this.editingItemId || crypto.randomUUID(),
+                const entry = {
+                    id: this.editingItemId || createId(),
                     taskId,
                     date: this.repeatStart,
                     startTimeMinutes: this.startMinutes,
                     endTimeMinutes: this.startMinutes + this.duration,
                     repeat: this.repeats
-                        ? { weekdays: [...this.repeatDays], until: this.repeatUntil || null, doneDates: item?.repeat?.doneDates ?? [] }
+                        ? { weekdays: [...this.repeatDays], until: this.repeatUntil || null, doneDates: item?.repeat?.doneDates ? [...item.repeat.doneDates] : [] }
                         : undefined
-                });
+                };
+                this.$store.todos.saveScheduledItem(entry);
+
+                // Apply Done after saving for one-off -> repeating (ticks doneDates instead of completing the task),
+                // and for same-type edits (so a date move updates dueDate before marking done).
+                if (doneChanged && !convertingFromRepeat) {
+                    const saved = this.$store.todos.scheduledItems.find(b => b.id === entry.id);
+                    if (saved) {
+                        const targetDay = this.repeats ? this.selectedDate : this.effectiveDate;
+                        if (convertingToRepeat) {
+                            if (this.blockDone) this.$store.todos.setBlockDone(saved, targetDay, true);
+                        } else {
+                            this.$store.todos.setBlockDone(saved, targetDay, this.blockDone);
+                        }
+                    }
+                }
+                if (!this.repeats && this.effectiveDate !== this.selectedDate) {
+                    this.selectDate(this.effectiveDate);
+                }
                 this.closeModal();
             },
 
             deleteBlock() {
-                this.$store.todos.removeScheduledItem(this.editingItemId);
+                this.$store.todos.removeScheduledItemWithUndo(this.editingItemId);
                 this.closeModal();
             }
         }));

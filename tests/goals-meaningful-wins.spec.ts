@@ -77,7 +77,7 @@ test('quiet daily wins persist, surface in weekly check-in, and work from the op
   await openView(page, 'dashboard');
   await page.getByRole('button', { name: 'Customize', exact: true }).click();
   const winOption = page.locator('li').filter({ hasText: 'Daily win' });
-  await winOption.getByRole('button', { name: 'Add to side', exact: true }).click();
+  await winOption.getByRole('button', { name: 'Add Daily win to side column', exact: true }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
 
   await page.getByRole('textbox', { name: "Today's win", exact: true }).fill('Went for a 20 minute walk');

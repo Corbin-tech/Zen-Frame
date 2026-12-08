@@ -1,3 +1,4 @@
+import { isElementVisible } from "./dom";
 import { SLOT_MINUTES } from "./timeline";
 
 // Time estimates: totals for a cluster, a buffer for time blindness, and rounding to the
@@ -75,6 +76,17 @@ export function estimatePicker() {
     close() {
       this.open = false;
       this.editing = false;
+    },
+
+    restoreFocus(root: HTMLElement | null | undefined, chip: HTMLElement | null | undefined) {
+      if (isElementVisible(chip)) {
+        chip?.focus();
+        return;
+      }
+      const row = root?.closest<HTMLElement>(".task-item");
+      const overflow = row?.querySelector<HTMLElement>("[data-row-overflow]");
+      if (isElementVisible(overflow)) overflow?.focus();
+      else if (isElementVisible(row)) row?.focus();
     }
   };
 }

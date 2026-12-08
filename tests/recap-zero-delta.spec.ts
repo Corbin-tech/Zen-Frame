@@ -45,9 +45,9 @@ test('Recap shows more-tasks copy for positive delta', async ({ page }) => {
   await expect(up.getByText('That’s 50% more than September.')).toBeVisible();
 });
 
-test('Recap shows fewer-tasks copy for negative delta', async ({ page }) => {
+test('Recap shows calmer quieter-month copy for negative delta', async ({ page }) => {
   const down = await openTasksSlide(page, 1, 2);
-  await expect(down.getByText('50% fewer than September. Rest counts too.')).toBeVisible();
+  await expect(down.getByText('A quieter month than September. Rest counts too.')).toBeVisible();
 });
 
 test('Recap shows first-month copy when prior month has no tasks', async ({ page }) => {

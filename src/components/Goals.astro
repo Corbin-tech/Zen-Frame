@@ -129,8 +129,8 @@ const prompts = [
                                     </div>
 
                                     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-                                        <span x-show="goal.clusterId" x-text="clusterDetail(goal)"></span>
-                                        <span x-show="goal.targetDate" class="px-1.5 py-0.5 rounded font-medium" x-bind:class="goal.targetDate ? $dates.dueClass(goal.targetDate, goal.done) : ''" x-text="goal.targetDate ? `Target ${$dates.formatDate(goal.targetDate)}` : ''"></span>
+                                        <span x-show="linkedCluster(goal)" x-text="clusterDetail(goal)"></span>
+                                        <span x-show="goal.targetDate" class="px-1.5 py-0.5 rounded font-medium" x-bind:class="goal.targetDate ? $dates.dueClass(goal.targetDate, goal.done, $store.clock.todayKey) : ''" x-text="goal.targetDate ? `Target ${$dates.formatDate(goal.targetDate)}` : ''"></span>
                                         <button type="button" x-on:click="open = !open" class="hit-area font-medium text-teal-700 dark:text-teal-400 hover:underline" x-text="open ? 'Close' : (hasDetails(goal) ? 'Notes & settings' : 'Add notes & settings')" x-bind:aria-expanded="open"></button>
                                     </div>
 
@@ -142,10 +142,10 @@ const prompts = [
                                         <div class="grid sm:grid-cols-2 gap-3">
                                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400">
                                                 Track progress with
-                                                <select class={`${field} mt-1`} name="goal-cluster" x-on:change="$store.goals.updateGoal(goal.id, { clusterId: $event.target.value || null })">
+                                                <select class={`${field} mt-1`} name="goal-cluster" x-bind:value="linkedCluster(goal) ?? ''" x-on:change="$store.goals.updateGoal(goal.id, { clusterId: $event.target.value || null })">
                                                     <option value="">My own estimate</option>
                                                     <template x-for="cluster in $store.todos.clusters" :key="cluster.id">
-                                                        <option x-bind:value="cluster.id" x-bind:selected="cluster.id === goal.clusterId" x-text="`${cluster.todo} tasks`"></option>
+                                                        <option x-bind:value="cluster.id" x-bind:selected="cluster.id === linkedCluster(goal)" x-text="`${cluster.todo} tasks`"></option>
                                                     </template>
                                                 </select>
                                             </label>
@@ -154,7 +154,7 @@ const prompts = [
                                                 <input type="date" name="goal-target" class={`${field} mt-1`} x-bind:value="goal.targetDate ?? ''" x-on:change="$store.goals.updateGoal(goal.id, { targetDate: $event.target.value || null })" />
                                             </label>
                                         </div>
-                                        <label x-show="!goal.clusterId" class="block text-xs font-medium text-gray-500 dark:text-gray-400">
+                                        <label x-show="!linkedCluster(goal)" class="block text-xs font-medium text-gray-500 dark:text-gray-400">
                                             <span class="flex justify-between">Progress <span class="tabular-nums" x-text="`${goal.progress}%`"></span></span>
                                             <input type="range" name="goal-progress" min="0" max="100" step="5" class="w-full mt-1 accent-teal-600" x-bind:value="goal.progress" x-on:input="$store.goals.updateGoal(goal.id, { progress: Number($event.target.value) })" />
                                         </label>
@@ -170,7 +170,7 @@ const prompts = [
                                             <span class="editorial text-sm font-normal text-gray-900 dark:text-white">How I will celebrate</span>
                                             <input type="text" name="goal-celebration" class={`${field} mt-1`} placeholder="A meaningful way to mark reaching this goal" x-effect="syncDraft($el, goal.celebration ?? '')" x-on:focus="frozenGoalOrder = { id: goal.id, order: goals.map(g => g.id) }" x-on:change="saveGoalField(goal, 'celebration', $event.target)" x-on:blur="resetDraft($el, goal.celebration ?? ''); frozenGoalOrder = null" />
                                         </label>
-                                        <button type="button" x-on:click="confirm(`Delete the goal “${goal.title}”?`) && $store.goals.removeGoal(goal.id)" class="hit-area text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Delete goal</button>
+                                        <button type="button" x-on:click="$store.goals.removeGoalWithUndo(goal.id)" class="hit-area text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Delete goal</button>
                                     </div>
                                 </div>
                             </div>
@@ -308,12 +308,12 @@ const prompts = [
                                             <Icon name="close" class="w-3.5 h-3.5" />
                                         </button>
                                     </div>
-                                    <div class="pl-6 flex items-center gap-2">
+                                    <div class="pl-6 flex flex-wrap items-center justify-between gap-2">
                                         <label class="sr-only" x-bind:for="`weekly-intention-goal-${intention.id}`">Link to goal</label>
                                         <select
                                             x-bind:id="`weekly-intention-goal-${intention.id}`"
                                             x-bind:name="`weekly-intention-goal-${idx}`"
-                                            x-model="intention.goalId"
+                                            x-bind:value="intention.goalId ?? ''"
                                             x-on:change="intention.goalId = $event.target.value || null; saveState = 'dirty'"
                                             class="max-w-full rounded-lg border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs text-gray-600 dark:text-gray-300 py-1 pr-7 focus:border-teal-500 focus:ring-teal-500"
                                         >
@@ -322,6 +322,13 @@ const prompts = [
                                                 <option x-bind:value="goal.id" x-bind:selected="goal.id === intention.goalId" x-text="goal.title"></option>
                                             </template>
                                         </select>
+                                        <button
+                                            type="button"
+                                            x-show="intention.text.trim()"
+                                            x-cloak
+                                            x-on:click="addIntentionTask(intention)"
+                                            class="hit-area text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
+                                        >Add as a task</button>
                                     </div>
                                 </li>
                             </template>
@@ -456,14 +463,14 @@ const prompts = [
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm text-gray-800 dark:text-gray-100 break-words" x-text="win.text"></p>
                                 <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
-                                    <span x-text="$dates.daysAgoText(win.date)"></span>
+                                    <span x-text="$dates.daysAgoText(win.date, $store.clock.todayKey)"></span>
                                     <span x-show="win.goalTitle" class="text-teal-700 dark:text-teal-300" x-text="`Goal · ${win.goalTitle}`"></span>
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 class={`${iconButton} shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:!text-red-500`}
-                                x-on:click="$store.goals.removeWin(win.id)"
+                                x-on:click="$store.goals.removeWinWithUndo(win.id)"
                                 aria-label="Delete win"
                                 title="Delete"
                             >
@@ -495,7 +502,7 @@ const prompts = [
                         x-model="newNote"
                         x-on:keydown.meta.enter.prevent="addNote()"
                         x-on:keydown.ctrl.enter.prevent="addNote()"
-                        placeholder="Jot something down… (⌘ Enter to save)"
+                        placeholder="Jot something down… (Ctrl/⌘ + Enter to save)"
                         class={field}
                     ></textarea>
                     <div class="flex justify-end mt-2">
@@ -517,12 +524,12 @@ const prompts = [
                                 class="block w-full p-0 bg-transparent border-none resize-none focus:ring-0 text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap"
                             ></textarea>
                             <div class="mt-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                                <span x-text="$dates.daysAgoText($dates.toDateKey(new Date(note.updatedAt)))"></span>
+                                <span x-text="$dates.daysAgoText($dates.toDateKey(new Date(note.updatedAt)), $store.clock.todayKey)"></span>
                                 <span class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                                     <button type="button" class={iconButton} x-on:click="$store.goals.updateNote(note.id, { pinned: !note.pinned })" x-bind:aria-label="note.pinned ? 'Unpin note' : 'Pin note'" x-bind:title="note.pinned ? 'Unpin' : 'Pin'">
                                         <Icon name="bookmark" class="w-3.5 h-3.5" x-bind:class="note.pinned && 'fill-current'" />
                                     </button>
-                                    <button type="button" class={`${iconButton} hover:!text-red-500`} x-on:click="$store.goals.removeNote(note.id)" aria-label="Delete note" title="Delete">
+                                    <button type="button" class={`${iconButton} hover:!text-red-500`} x-on:click="$store.goals.removeNoteWithUndo(note.id)" aria-label="Delete note" title="Delete">
                                         <Icon name="trash" class="w-3.5 h-3.5" />
                                     </button>
                                 </span>
@@ -564,6 +571,8 @@ const prompts = [
     import { celebrate } from '../lib/confetti';
     import { mergeCheckInDraft } from '../lib/checkInMerge';
     import { dates } from '../lib/dates';
+    import { createId } from '../lib/id';
+    import { dispatchToast } from '../lib/notifications';
     import { resetDraft, syncDraft } from '../lib/syncDraft';
     import {
         ACTIVE_GOAL_FOCUS_LIMIT,
@@ -613,6 +622,8 @@ const prompts = [
             week: weekOf(),
             draft: null,
             saveState: 'clean',
+            skipNextCheckInWatch: false,
+            suppressPersonWatch: false,
             frozenGoalOrder: null,
             frozenNoteOrder: null,
             syncDraft,
@@ -670,6 +681,10 @@ const prompts = [
             init() {
                 this.draft = buildDraft(this.$store.goals.checkInFor(this.week));
                 this.$watch('$store.goals.checkIns[week]', (checkIn, previous) => {
+                    if (this.skipNextCheckInWatch) {
+                        this.skipNextCheckInWatch = false;
+                        return;
+                    }
                     if (JSON.stringify(checkIn) === JSON.stringify(previous)) return;
                     const before = buildDraft({
                         week: this.week,
@@ -693,11 +708,13 @@ const prompts = [
                     this.saveState = changed ? 'dirty' : 'clean';
                 });
                 // Switching the person re-links an already-open "Check in on <name>" task instead of a stale one
-                this.$watch('draft.checkInPerson', () => this.relinkCheckInPersonTask());
+                this.$watch('draft.checkInPerson', () => {
+                    if (!this.suppressPersonWatch) this.relinkCheckInPersonTask();
+                });
             },
 
             get thisWeek() {
-                return weekOf();
+                return weekOf(this.$store.clock.todayKey);
             },
 
             get goals() {
@@ -749,9 +766,24 @@ const prompts = [
                 if (this.draft.weeklyIntentions.length >= this.weeklyLimit) return;
                 this.draft.weeklyIntentions = [
                     ...this.draft.weeklyIntentions,
-                    { id: crypto.randomUUID(), text: '', goalId: null, done: false }
+                    { id: createId(), text: '', goalId: null, done: false }
                 ];
                 this.saveState = 'dirty';
+            },
+
+            addIntentionTask(intention) {
+                const title = (intention?.text ?? '').trim();
+                if (!title) return;
+                const goal = intention.goalId ? this.$store.goals.goals.find(g => g.id === intention.goalId) : null;
+                const parentId = goal ? this.linkedCluster(goal) : null;
+                const today = this.$store.clock.todayKey;
+                const weekEnd = dates.addDays(this.week, 6);
+                const dueDate = this.week === this.thisWeek ? (weekEnd >= today ? weekEnd : today) : null;
+                this.$store.todos.addTodo(title, { parentId, dueDate });
+                dispatchToast({
+                    title: 'Added to tasks',
+                    body: parentId ? `${title} · ${this.$store.todos.clusterName(parentId)}` : title
+                });
             },
 
             removeWeeklyIntention(id) {
@@ -843,20 +875,28 @@ const prompts = [
                 if (this.saveState === 'dirty') return 'Unsaved changes';
                 if (this.saveState === 'saved') return 'Saved';
                 const saved = this.$store.goals.checkIns[this.week]?.savedAt;
-                return saved ? `Saved ${dates.daysAgoText(dates.toDateKey(new Date(saved)))}` : '';
+                return saved ? `Saved ${dates.daysAgoText(dates.toDateKey(new Date(saved)), this.$store.clock.todayKey)}` : '';
+            },
+
+            linkedCluster(goal) {
+                return goal?.clusterId && this.$store.todos.find(goal.clusterId)?.isCluster ? goal.clusterId : null;
             },
 
             progressOf(goal) {
-                return this.$store.goals.goalProgress(goal, goal.clusterId ? this.$store.todos.clusterProgress(goal.clusterId) : null);
+                const clusterId = this.linkedCluster(goal);
+                return this.$store.goals.goalProgress(goal, clusterId ? this.$store.todos.clusterProgress(clusterId) : null);
             },
 
             colorOf(goal) {
-                return goal.clusterId ? this.$store.todos.clusterColor(goal.clusterId) : 'rgb(var(--accent-500))';
+                const clusterId = this.linkedCluster(goal);
+                return clusterId ? this.$store.todos.clusterColor(clusterId) : 'rgb(var(--accent-500))';
             },
 
             clusterDetail(goal) {
-                const { done, total } = this.$store.todos.clusterProgress(goal.clusterId);
-                return `${this.$store.todos.clusterName(goal.clusterId)} · ${done}/${total} tasks`;
+                const clusterId = this.linkedCluster(goal);
+                if (!clusterId) return '';
+                const { done, total } = this.$store.todos.clusterProgress(clusterId);
+                return `${this.$store.todos.clusterName(clusterId)} · ${done}/${total} tasks`;
             },
 
             addGoal() {
@@ -881,9 +921,11 @@ const prompts = [
             openWeek(week) {
                 if (week > this.thisWeek || week === this.week) return;
                 if (this.saveState === 'dirty' && !confirm('Leave this check-in without saving?')) return;
+                this.suppressPersonWatch = true;
                 this.week = week;
                 this.draft = buildDraft(this.$store.goals.checkInFor(week));
                 this.saveState = 'clean';
+                this.$nextTick(() => { this.suppressPersonWatch = false; });
             },
 
             saveCheckIn() {
@@ -894,8 +936,10 @@ const prompts = [
                 const nextFocus = cleanedIntentions.map(item => item.text).join('\n');
                 this.draft.weeklyIntentions = cleanedIntentions;
                 this.draft.nextFocus = nextFocus;
+                this.skipNextCheckInWatch = true;
                 this.$store.goals.saveCheckIn({ ...this.draft, week: this.week });
                 this.saveState = 'saved';
+                this.$nextTick(() => { this.skipNextCheckInWatch = false; });
             }
         }));
     });

@@ -16,7 +16,7 @@ const panel = 'panel';
             <h1 class="page-title text-balance" x-text="greeting"></h1>
             <p class="mt-1 text-gray-500 dark:text-gray-400" x-text="headline"></p>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
             <button
                 type="button"
                 x-on:click="$dispatch('open-close-day')"
@@ -144,12 +144,12 @@ const panel = 'panel';
                     <p class="text-xs text-gray-500 dark:text-gray-400 flex-1" x-text="widget.hint"></p>
                     <div class="mt-3 flex gap-2">
                         <template x-if="widget.zone === 'top'">
-                            <button type="button" x-on:click="addWidget(widget.id, 'top')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700">Add to top</button>
+                            <button type="button" x-on:click="addWidget(widget.id, 'top')" x-bind:aria-label="`Add ${widget.label} to top`" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700">Add to top</button>
                         </template>
                         <template x-if="widget.zone === 'column'">
                             <div class="flex gap-2">
-                                <button type="button" x-on:click="addWidget(widget.id, 'main')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700">Add to main</button>
-                                <button type="button" x-on:click="addWidget(widget.id, 'side')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 ring-1 ring-black/10 hover:bg-gray-100 dark:bg-slate-800 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-slate-700">Add to side</button>
+                                <button type="button" x-on:click="addWidget(widget.id, 'main')" x-bind:aria-label="`Add ${widget.label} to main column`" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700">Add to main</button>
+                                <button type="button" x-on:click="addWidget(widget.id, 'side')" x-bind:aria-label="`Add ${widget.label} to side column`" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 ring-1 ring-black/10 hover:bg-gray-100 dark:bg-slate-800 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-slate-700">Add to side</button>
                             </div>
                         </template>
                     </div>
@@ -160,32 +160,24 @@ const panel = 'panel';
 </div>
 
 <script>
-    import { dates } from '../lib/dates';
+    import { dates, dayOf } from '../lib/dates';
     import { estimateLabel } from '../lib/estimates';
     import { QUOTES } from '../lib/quotes';
     import { formatMonth, monthOf, monthRange, summarize } from '../lib/insights';
     import { plural } from '../lib/plural';
     import { DASHBOARD_WIDGETS } from '../stores/settingsStore';
 
-    // Local day of an ISO timestamp
-    const dayOf = (iso) => dates.toDateKey(new Date(iso));
-
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('dashboard', () => ({
-            now: new Date(),
             hoveredDay: null,
             editing: false,
 
-            init() {
-                setInterval(() => { this.now = new Date(); }, 60 * 1000);
-                // A tab hidden across midnight misses the day change until the next tick; catch it on resume
-                const refreshNow = () => { this.now = new Date(); };
-                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshNow(); });
-                window.addEventListener('pageshow', refreshNow);
+            get now() {
+                return this.$store.clock.now;
             },
 
             get todayKey() {
-                return dates.toDateKey(this.now);
+                return this.$store.clock.todayKey;
             },
 
             // "Good afternoon, Corbin" once a name is set in Settings
@@ -478,12 +470,15 @@ const panel = 'panel';
 
             get openGoals() {
                 const goals = this.$store.goals;
-                return goals.goals.filter(goal => !goal.done).slice(0, 4).map(goal => ({
-                    id: goal.id,
-                    title: goal.title,
-                    targetDate: goal.targetDate,
-                    percent: goals.goalProgress(goal, goal.clusterId ? this.$store.todos.clusterProgress(goal.clusterId) : null)
-                }));
+                return goals.goals.filter(goal => !goal.done).slice(0, 4).map(goal => {
+                    const clusterId = goal.clusterId && this.$store.todos.find(goal.clusterId)?.isCluster ? goal.clusterId : null;
+                    return {
+                        id: goal.id,
+                        title: goal.title,
+                        targetDate: goal.targetDate,
+                        percent: goals.goalProgress(goal, clusterId ? this.$store.todos.clusterProgress(clusterId) : null)
+                    };
+                });
             },
 
             // The same quote all day, a different one tomorrow

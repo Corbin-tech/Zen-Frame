@@ -22,7 +22,7 @@ const name = data.recapName;
         class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-0 sm:p-6"
         role="dialog"
         aria-modal="true"
-        x-bind:aria-label={`\`\${monthName} ${name}\``}
+        x-bind:aria-label={`monthName ? \`\${monthName} ${name}\` : '${name}'`}
     >
         <div
             x-ref="story"
@@ -99,7 +99,7 @@ const name = data.recapName;
 
                     <div x-show="item.final" class="relative z-20 mt-8 flex flex-wrap gap-2">
                         <button type="button" x-show="item.summaryText" x-on:click.stop="copySummary()" x-on:pointerdown.stop class="px-4 py-2.5 rounded-full bg-white text-gray-900 text-sm font-semibold hover:bg-white/90 transition-colors">Copy summary</button>
-                        <button type="button" x-on:click.stop="index = 0; progress = 0" x-on:pointerdown.stop class="px-4 py-2.5 rounded-full bg-white/15 text-white text-sm font-semibold hover:bg-white/25 transition-colors">Watch again</button>
+                        <button type="button" x-on:click.stop="restart()" x-on:pointerdown.stop class="px-4 py-2.5 rounded-full bg-white/15 text-white text-sm font-semibold hover:bg-white/25 transition-colors">Watch again</button>
                     </div>
                 </div>
             </template>
@@ -108,8 +108,11 @@ const name = data.recapName;
 </div>
 
 <script>
-    import { dates } from '../lib/dates';
+    import { dates, weekdayName } from '../lib/dates';
+    import { isElementVisible, isFocusableActiveElement } from '../lib/dom';
     import { trapFocus } from '../lib/focusTrap';
+    import { dispatchToast } from '../lib/notifications';
+    import { plural } from '../lib/plural';
     import { setScrollLock } from '../lib/scrollLock';
     import { averageEnergy, formatMonth, monthRange, partOfDay, percentChange, previousMonth, summarize } from '../lib/insights';
     import site from '../data/site.json';
@@ -125,8 +128,6 @@ const name = data.recapName;
         'from-violet-500 via-fuchsia-700 to-slate-900',
         'from-rose-500 via-pink-700 to-indigo-900'
     ];
-    const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-    const weekdayName = (day) => new Date(2026, 0, 4 + day).toLocaleDateString(undefined, { weekday: 'long' });
     const hourRange = (hour) => `${hour % 12 || 12}${hour < 12 ? 'am' : 'pm'} and ${(hour + 1) % 12 || 12}${hour + 1 < 12 || hour === 23 ? 'am' : 'pm'}`;
 
     function buildSlides(month, store) {
@@ -177,7 +178,7 @@ const name = data.recapName;
                     ? `Same as ${previousName}.`
                     : taskChange > 0
                         ? `That’s ${taskChange}% more than ${previousName}.`
-                        : `${Math.abs(taskChange)}% fewer than ${previousName}. Rest counts too.`
+                        : `A quieter month than ${previousName}. Rest counts too.`
         });
 
         if (stats.focusMinutes) {
@@ -220,10 +221,10 @@ const name = data.recapName;
 
         if (stats.busiestDay && stats.busiestDay.count > 1) {
             slides.push({
-                eyebrow: 'Your biggest day',
+                eyebrow: 'Your steadiest day',
                 value: dates.formatDate(stats.busiestDay.date, { month: 'short', day: 'numeric' }),
                 label: `${stats.busiestDay.count} tasks in one day`,
-                note: dates.formatDate(stats.busiestDay.date, { weekday: 'long' }) + ' was on fire.'
+                note: dates.formatDate(stats.busiestDay.date, { weekday: 'long' }) + ' had your steadiest momentum.'
             });
         }
 
@@ -345,13 +346,19 @@ const name = data.recapName;
                 });
                 this.index = 0;
                 this.progress = 0;
-                this.paused = false;
-                const opened = { name: 'recap' };
-                window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
-                const activeEl = document.activeElement;
-                const activeOpener = activeEl && activeEl !== document.body && activeEl !== document.documentElement ? activeEl : null;
-                this.returnFocus = opened.opener || opener || activeOpener;
-                this.fallbackFocus = fallbackFocus || null;
+                this.holding = false;
+                this.paused = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+                if (!this.isOpen) {
+                    const opened = { name: 'recap' };
+                    window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
+                    const activeEl = document.activeElement;
+                    const activeOpener = isFocusableActiveElement(activeEl) ? activeEl : null;
+                    this.returnFocus = opened.opener || opener || activeOpener;
+                    this.fallbackFocus = fallbackFocus || null;
+                } else {
+                    if (opener) this.returnFocus = opener;
+                    if (fallbackFocus) this.fallbackFocus = fallbackFocus;
+                }
                 this.isOpen = true;
                 setScrollLock('recap', true);
                 this.$nextTick(() => {
@@ -371,16 +378,26 @@ const name = data.recapName;
             },
 
             focusTarget() {
-                const isVisible = el => Boolean(el?.isConnected && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0));
                 const seen = Boolean(this.month && this.$store.settings.recapSeenMonths.includes(this.month));
                 if (seen && this.fallbackFocus?.isConnected) return this.fallbackFocus;
-                if (isVisible(this.returnFocus)) return this.returnFocus;
-                if (isVisible(this.fallbackFocus)) return this.fallbackFocus;
+                if (isElementVisible(this.returnFocus)) return this.returnFocus;
+                if (isElementVisible(this.fallbackFocus)) return this.fallbackFocus;
                 return null;
+            },
+
+            restart() {
+                this.paused = false;
+                this.holding = false;
+                this.index = 0;
+                this.progress = 0;
+                this.$nextTick(() => {
+                    if (this.isOpen) this.$refs.story.focus();
+                });
             },
 
             close(restoreFocus = true) {
                 this.isOpen = false;
+                this.holding = false;
                 setScrollLock('recap', false);
                 clearInterval(this.timer);
                 const target = restoreFocus ? this.focusTarget() : null;
@@ -427,9 +444,9 @@ const name = data.recapName;
                 if (!text) return;
                 try {
                     await navigator.clipboard.writeText(text);
-                    window.dispatchEvent(new CustomEvent('app-toast', { detail: { title: 'Summary copied', body: 'Paste it anywhere to share your month.' } }));
+                    dispatchToast({ title: 'Summary copied', body: 'Paste it anywhere to share your month.' });
                 } catch (e) {
-                    window.dispatchEvent(new CustomEvent('app-toast', { detail: { title: 'Couldn’t copy', body: 'Your browser blocked the clipboard.' } }));
+                    dispatchToast({ title: 'Couldn’t copy', body: 'Your browser blocked the clipboard.' });
                 }
             }
         }));

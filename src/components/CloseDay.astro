@@ -87,6 +87,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
                                     <button
                                         type="button"
                                         x-on:click="moveOneToTomorrow(task.id)"
+                                        x-bind:aria-label="`Move ${task.todo || 'task'} to tomorrow`"
                                         class="hit-area shrink-0 text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
                                     >Tomorrow</button>
                                 </li>
@@ -190,17 +191,17 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
 </div>
 
 <script>
-    import { dates } from '../lib/dates';
+    import { dates, dayOf } from '../lib/dates';
+    import { isFocusableActiveElement } from '../lib/dom';
     import { trapFocus } from '../lib/focusTrap';
     import { setScrollLock } from '../lib/scrollLock';
     import { DAILY_FOCUS_LIMIT } from '../stores/todoStore';
-
-    const dayOf = (iso: string) => dates.toDateKey(new Date(iso));
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('closeDay', () => ({
             open: false,
             finished: false,
+            sessionDate: '',
             winText: '',
             nextStepText: '',
             carriedCount: 0,
@@ -208,7 +209,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
             returnFocus: null as HTMLElement | null,
 
             get todayKey() {
-                return dates.toDateKey();
+                return this.sessionDate || this.$store.clock.todayKey;
             },
 
             get tomorrowKey() {
@@ -257,6 +258,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
                     window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
                     this.returnFocus = (opened.opener || document.activeElement) as HTMLElement | null;
                 }
+                this.sessionDate = dates.toDateKey();
                 this.finished = false;
                 this.winText = '';
                 this.nextStepText = '';
@@ -267,10 +269,16 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
             },
 
             close(restoreFocus = true) {
+                const target = this.returnFocus;
                 this.open = false;
                 setScrollLock('close-day', false);
-                if (restoreFocus && this.returnFocus?.isConnected) this.returnFocus.focus();
                 this.returnFocus = null;
+                if (!restoreFocus) return;
+                this.$nextTick(() => {
+                    if (this.open) return;
+                    if (isFocusableActiveElement(target)) target.focus();
+                    else document.getElementById('workspace-content')?.focus();
+                });
             },
 
             trap(event: KeyboardEvent) {
