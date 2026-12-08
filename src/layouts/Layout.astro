@@ -160,6 +160,13 @@ const contentSecurityPolicy = [
 				window.notify = (kind, title, body) => notify(window.Alpine, kind, title, body);
 				startReminders(window.Alpine);
 			});
+
+			// Cache the static shell for offline use in production builds only (never interferes with dev HMR).
+			if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+				window.addEventListener('load', () => {
+					navigator.serviceWorker.register('/sw.js').catch(() => {});
+				});
+			}
 		</script>
 		
 		<style is:global>

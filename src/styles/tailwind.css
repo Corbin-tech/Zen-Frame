@@ -107,3 +107,46 @@
 		@apply text-xs font-medium uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400;
 	}
 }
+
+/* Print-friendly daily plan: strip navigation/chrome, force crisp black-on-white paper output,
+   and expand scrollable timelines so Overview and Schedule print cleanly onto paper. */
+@media print {
+	@page {
+		margin: 0.6in;
+	}
+
+	html,
+	body,
+	:root.dark,
+	:root.dark body {
+		background: #ffffff !important;
+		color: #111827 !important;
+		min-height: auto !important;
+	}
+
+	body::before,
+	body::after,
+	.ripples,
+	.print-hide,
+	.site-footer,
+	[role="dialog"],
+	[role="status"] {
+		display: none !important;
+	}
+
+	.panel {
+		background: #ffffff !important;
+		box-shadow: none !important;
+		border: 1px solid #d1d5db !important;
+		break-inside: avoid;
+	}
+
+	[data-print-expand] {
+		max-height: none !important;
+		overflow: visible !important;
+	}
+
+	main {
+		padding: 0 !important;
+	}
+}

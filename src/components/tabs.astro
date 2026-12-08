@@ -14,6 +14,7 @@ import SettingsPanel from './SettingsPanel.astro';
 import QuickAdd from './QuickAdd.astro';
 import BreathingStart from './BreathingStart.astro';
 import CloseDay from './CloseDay.astro';
+import ShortcutsModal from './ShortcutsModal.astro';
 import ZenQuote from './ZenQuote.astro';
 import ZenBackdrop from './ZenBackdrop.astro';
 import EnsoMark from './EnsoMark.astro';
@@ -75,7 +76,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
     <aside
         x-show="$store.settings.navLayout === 'side'"
         x-cloak
-        class="hidden xl:flex fixed z-40 left-3 top-3 bottom-3 flex-col gap-3 p-2 rounded-2xl backdrop-blur-xl backdrop-saturate-150 ring-1 ring-black/5 dark:ring-white/10 shadow-lg shadow-slate-900/[0.04] dark:shadow-black/20 transition-[width] duration-300"
+        class="print-hide hidden xl:flex fixed z-40 left-3 top-3 bottom-3 flex-col gap-3 p-2 rounded-2xl backdrop-blur-xl backdrop-saturate-150 ring-1 ring-black/5 dark:ring-white/10 shadow-lg shadow-slate-900/[0.04] dark:shadow-black/20 transition-[width] duration-300"
         style="width: var(--sidebar-w); background-color: var(--glass);"
         x-data="{ get collapsed() { return $store.settings.sidebarCollapsed } }"
     >
@@ -186,7 +187,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
          the color and the rule across the full window width. With the sidebar on, wide screens hide it. -->
     <header
         x-bind:class="$store.settings.navLayout === 'side' && 'xl:hidden'"
-        class="relative sm:sticky top-0 z-40 mb-6 py-1.5 sm:py-2 [container:topbar/inline-size] before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gray-50 dark:before:bg-slate-900 before:border-b before:border-gray-900/[0.07] dark:before:border-white/[0.06]">
+        class="print-hide relative sm:sticky top-0 z-40 mb-6 py-1.5 sm:py-2 [container:topbar/inline-size] before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-gray-50 dark:before:bg-slate-900 before:border-b before:border-gray-900/[0.07] dark:before:border-white/[0.06]">
         <div class="flex flex-wrap onerow:flex-nowrap onerow:-my-0.5 items-center gap-x-1.5 sm:gap-x-3 gap-y-1">
             <button type="button" x-on:click="activeTab = 'dashboard'" class="hidden sm:flex items-center gap-2 shrink-0 rounded-lg" aria-label="Zen Frame, go to the overview">
                 <span class="grid place-items-center w-8 h-8">
@@ -309,6 +310,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
     <QuickAdd />
     <BreathingStart />
     <CloseDay />
+    <ShortcutsModal />
 
     <!-- Tab Content -->
     <div id="workspace-content" tabindex="-1" class="scroll-mt-36 xl:scroll-mt-20 focus:outline-none">

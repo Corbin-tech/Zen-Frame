@@ -1,0 +1,172 @@
+---
+import Icon from './Icon.astro';
+
+// Keyboard shortcuts cheat sheet. Opens on "?" outside inputs/dialogs or via the "open-shortcuts" event.
+const groups = [
+	{
+		title: 'Anywhere',
+		items: [
+			{ keys: ['N'], label: 'New task or cluster' },
+			{ keys: ['Ctrl / ⌘', 'Z'], label: 'Undo latest action' },
+			{ keys: ['?'], label: 'Show keyboard shortcuts' },
+			{ keys: ['Esc'], label: 'Close dialog or menu' },
+		],
+	},
+	{
+		title: 'Tasks',
+		items: [
+			{ keys: ['J', 'K'], label: 'Move between tasks', join: '/' },
+			{ keys: ['X'], label: 'Mark focused task done or open' },
+			{ keys: ['E'], label: 'Edit focused task title' },
+			{ keys: ['#'], label: 'Move task to a cluster or Inbox' },
+			{ keys: ['Alt', '↑ / ↓'], label: 'Reorder focused task' },
+		],
+	},
+	{
+		title: 'Board',
+		items: [
+			{ keys: ['[', ']'], label: 'Move focused card left or right', join: '/' },
+		],
+	},
+	{
+		title: 'Timer & Next step',
+		items: [
+			{ keys: ['Space'], label: 'Start or pause timer' },
+		],
+	},
+	{
+		title: 'Goals & Notes',
+		items: [
+			{ keys: ['Ctrl / ⌘', 'Enter'], label: 'Save new note' },
+		],
+	},
+	{
+		title: 'Monthly reflection',
+		items: [
+			{ keys: ['←', '→'], label: 'Previous or next slide', join: '/' },
+			{ keys: ['Hold'], label: 'Pause automatic advance' },
+		],
+	},
+];
+
+const kbd = 'inline-flex items-center justify-center min-w-[1.6rem] px-1.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-800 ring-1 ring-black/10 dark:bg-slate-800 dark:text-gray-200 dark:ring-white/15';
+---
+
+<div
+	x-data="shortcutsModal"
+	class="print-hide"
+	x-on:open-shortcuts.window="openModal()"
+	x-on:overlay-opened.window="if (open && $event.detail.name !== 'shortcuts') { $event.detail.opener = opener; close(false); }"
+	x-on:keydown.window="onKeydown($event)"
+	x-on:keydown.escape.window="if (open) close()"
+	x-on:keydown.tab.window="if (open) trap($event)"
+>
+	<div
+		x-show="open"
+		x-cloak
+		x-transition.opacity.duration.150ms
+		x-on:click="close()"
+		class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4"
+	>
+		<div
+			x-ref="dialog"
+			x-on:click.stop
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="shortcuts-title"
+			class="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 shadow-2xl ring-1 ring-black/10 dark:ring-white/10 overflow-hidden"
+		>
+			<header class="flex items-start justify-between gap-4 px-6 py-4 border-b border-black/5 dark:border-white/10">
+				<div>
+					<p class="eyebrow">Shortcuts</p>
+					<h2 id="shortcuts-title" class="text-lg font-semibold text-gray-900 dark:text-white mt-0.5">Keyboard shortcuts</h2>
+				</div>
+				<button
+					type="button"
+					x-ref="close"
+					x-on:click="close()"
+					class="touch-target inline-flex items-center justify-center p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-800 hover:bg-gray-100 dark:hover:text-gray-200 dark:hover:bg-slate-800 transition-colors"
+					aria-label="Close keyboard shortcuts"
+				>
+					<Icon name="close" class="w-5 h-5" />
+				</button>
+			</header>
+
+			<div class="flex-1 overflow-y-auto px-6 py-5 grid gap-6 sm:grid-cols-2">
+				{groups.map((group) => (
+					<section class="space-y-2.5">
+						<h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{group.title}</h3>
+						<dl class="space-y-2">
+							{group.items.map((item) => (
+								<div class="flex items-center justify-between gap-3 text-sm">
+									<dt class="text-gray-700 dark:text-gray-300">{item.label}</dt>
+									<dd class="shrink-0 flex items-center gap-1">
+										{item.keys.map((key, idx) => (
+											<>
+												{idx > 0 && <span class="text-xs text-gray-400 dark:text-gray-500" aria-hidden="true">{item.join ?? '+'}</span>}
+												<kbd class={kbd}>{key}</kbd>
+											</>
+										))}
+									</dd>
+								</div>
+							))}
+						</dl>
+					</section>
+				))}
+			</div>
+
+			<footer class="px-6 py-3 border-t border-black/5 dark:border-white/10 bg-gray-50/70 dark:bg-slate-800/40 text-xs text-gray-500 dark:text-gray-400">
+				Tip: in Quick add, type <kbd class={`${kbd} mx-0.5`}>#cluster</kbd> and <kbd class={`${kbd} mx-0.5`}>30m</kbd> or <kbd class={`${kbd} mx-0.5`}>1h</kbd> to file and estimate a task in one line.
+			</footer>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { hasOpenDialog, isFocusableActiveElement, isTypingTarget } from '../lib/dom';
+	import { trapFocus } from '../lib/focusTrap';
+	import { setScrollLock } from '../lib/scrollLock';
+
+	document.addEventListener('alpine:init', () => {
+		window.Alpine.data('shortcutsModal', () => ({
+			open: false,
+			opener: null as HTMLElement | null,
+
+			onKeydown(event: KeyboardEvent) {
+				if (this.open) return;
+				if (event.key !== '?' || event.ctrlKey || event.metaKey || event.altKey) return;
+				if (isTypingTarget(event.target)) return;
+				if (hasOpenDialog()) return;
+				event.preventDefault();
+				this.openModal();
+			},
+
+			openModal() {
+				if (!this.open) {
+					const opened: { name: string; opener?: Element | null } = { name: 'shortcuts' };
+					window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
+					this.opener = (opened.opener || document.activeElement) as HTMLElement | null;
+				}
+				this.open = true;
+				setScrollLock('shortcuts', true);
+				this.$nextTick(() => (this.$refs.close as HTMLElement | undefined)?.focus());
+			},
+
+			close(restoreFocus = true) {
+				const target = this.opener;
+				this.open = false;
+				this.opener = null;
+				setScrollLock('shortcuts', false);
+				if (!restoreFocus) return;
+				this.$nextTick(() => {
+					if (this.open) return;
+					if (isFocusableActiveElement(target)) target.focus();
+				});
+			},
+
+			trap(event: KeyboardEvent) {
+				trapFocus(event, this.$refs.dialog as HTMLElement);
+			},
+		}));
+	});
+</script>

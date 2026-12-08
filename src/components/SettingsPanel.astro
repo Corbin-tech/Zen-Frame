@@ -663,12 +663,34 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                 </div>
             </section>
 
+            <!-- Planning -->
+            <section class={`${section} scroll-mt-6`} data-settings-section="planning">
+                <h3 class={sectionTitle}>Planning</h3>
+                <div>
+                    <p class={`${label} mb-2`}>Estimate buffer</p>
+                    <div class={segmented} role="group" aria-label="Estimate buffer">
+                        <template x-for="buffer in $store.settings.estimateBuffers" :key="buffer.id">
+                            <button
+                                type="button"
+                                x-on:click="$store.settings.update({ estimateBuffer: buffer.id })"
+                                class={segment}
+                                x-bind:class={`$store.settings.estimateBuffer === buffer.id ? '${segmentOn}' : '${segmentOff}'`}
+                                x-bind:aria-pressed="$store.settings.estimateBuffer === buffer.id"
+                                x-text="buffer.label"
+                            ></button>
+                        </template>
+                    </div>
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Adds a quiet cushion to task estimates when scheduling blocks or running Auto-plan.</p>
+                </div>
+            </section>
+
             <!-- Data & backup -->
             <section class={section} x-data="backupPanel">
                 <h3 class={sectionTitle}>Data &amp; backup</h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400">
                     Your tasks, schedule, goals, notes, and settings are stored locally in this browser. Export a backup to keep a copy or move to another device.
                 </p>
+                <p class="text-xs font-medium text-gray-600 dark:text-gray-300" data-backup-status x-text="backupStatus"></p>
                 <div class="flex flex-wrap gap-2">
                     <button
                         type="button"
@@ -677,9 +699,19 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     >Export backup</button>
                     <button
                         type="button"
-                        x-on:click="$refs.file.click()"
+                        x-on:click="pickFile('replace')"
                         class="touch-height px-3 py-2 text-sm font-medium rounded-lg ring-1 ring-black/10 text-gray-700 hover:bg-gray-50 dark:ring-white/10 dark:text-gray-200 dark:hover:bg-slate-800 transition-colors"
                     >Import backup</button>
+                    <button
+                        type="button"
+                        x-on:click="pickFile('merge')"
+                        class="touch-height px-3 py-2 text-sm font-medium rounded-lg ring-1 ring-black/10 text-gray-700 hover:bg-gray-50 dark:ring-white/10 dark:text-gray-200 dark:hover:bg-slate-800 transition-colors"
+                    >Merge backup</button>
+                    <button
+                        type="button"
+                        x-on:click="exportCalendar()"
+                        class="touch-height px-3 py-2 text-sm font-medium rounded-lg ring-1 ring-black/10 text-gray-700 hover:bg-gray-50 dark:ring-white/10 dark:text-gray-200 dark:hover:bg-slate-800 transition-colors"
+                    >Export calendar (.ics)</button>
                     <input
                         name="settings-import-file"
                         type="file"
@@ -695,12 +727,19 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
             </section>
         </div>
 
-        <footer class="flex items-center justify-between gap-4 px-6 py-4 border-t border-black/5 dark:border-white/10">
-            <button
-                type="button"
-                x-on:click="$dispatch('open-feedback')"
-                class="hit-area text-sm font-medium text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
-            >Send feedback</button>
+        <footer class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-4 border-t border-black/5 dark:border-white/10">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 hit-space">
+                <button
+                    type="button"
+                    x-on:click="$dispatch('open-feedback')"
+                    class="hit-area text-sm font-medium text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
+                >Send feedback</button>
+                <button
+                    type="button"
+                    x-on:click="$dispatch('open-shortcuts')"
+                    class="hit-area text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
+                >Shortcuts (?)</button>
+            </div>
             <button
                 type="button"
                 x-on:click="if (confirm('Reset appearance, quotes, timer style, and sound to their defaults? Your name is kept.')) $store.settings.reset()"
@@ -711,12 +750,14 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 </div>
 
 <script>
-    import { exportBackupWithReport, importBackup } from '../lib/storage';
-    import { toDateKey } from '../lib/dates';
+    import { exportBackupWithReport, importBackup, mergeBackup } from '../lib/storage';
+    import { buildScheduleIcs, downloadIcsFile } from '../lib/icsExport';
+    import { dates, toDateKey } from '../lib/dates';
     import { isFocusableActiveElement } from '../lib/dom';
     import { focusableElements, trapFocus, whenVisible } from '../lib/focusTrap';
     import { sendTestReminder } from '../lib/notifications';
     import { setScrollLock } from '../lib/scrollLock';
+    import type { ScheduledItem, Todo } from '../stores/todoStore';
 
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('settingsPanel', () => ({
@@ -778,6 +819,26 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
 
         window.Alpine.data('backupPanel', () => ({
             error: '',
+            importMode: 'replace' as 'replace' | 'merge',
+
+            pickFile(mode: 'replace' | 'merge') {
+                this.importMode = mode;
+                (this.$refs.file as HTMLInputElement).click();
+            },
+
+            get backupStatus() {
+                const ts = (window.Alpine.store('settings') as { lastBackupAt?: string } | undefined)?.lastBackupAt;
+                if (!ts) return 'No backup exported yet on this browser.';
+                const parsed = new Date(ts);
+                if (!Number.isFinite(parsed.getTime())) return 'No backup exported yet on this browser.';
+                const today = (window.Alpine.store('clock') as { todayKey?: string } | undefined)?.todayKey || toDateKey();
+                const dayKey = toDateKey(parsed);
+                const diff = dates.daysBetween(dayKey, today);
+                if (diff <= 0) return 'Last backup exported today.';
+                if (diff === 1) return 'Last backup exported yesterday.';
+                if (diff < 7) return `Last backup exported ${diff} days ago.`;
+                return `Last backup exported on ${dates.formatDate(dayKey)}.`;
+            },
 
             download() {
                 this.error = '';
@@ -804,9 +865,27 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                 }
             },
 
-            async restore(event) {
+            exportCalendar() {
                 this.error = '';
-                const input = event.target;
+                try {
+                    const todosStore = window.Alpine.store('todos') as { scheduledItems?: ScheduledItem[]; items?: Todo[] } | undefined;
+                    const scheduled = todosStore?.scheduledItems ?? [];
+                    if (!scheduled.length) {
+                        this.error = 'No scheduled blocks to export yet.';
+                        return;
+                    }
+                    const ics = buildScheduleIcs(scheduled, todosStore?.items ?? []);
+                    downloadIcsFile(ics, `zen-frame-schedule-${toDateKey()}.ics`);
+                } catch {
+                    this.error = 'Could not export calendar.';
+                }
+            },
+
+            async restore(event: Event) {
+                this.error = '';
+                const mode = this.importMode;
+                this.importMode = 'replace';
+                const input = event.target as HTMLInputElement;
                 const file = input.files?.[0];
                 input.value = '';
                 if (!file) return;
@@ -814,16 +893,19 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                     this.error = 'That file is too large to be a Zen Frame backup.';
                     return;
                 }
-                if (!confirm('Replace your current tasks, schedule, goals, and settings with this backup?')) return;
+                const message = mode === 'merge'
+                    ? 'Merge tasks, schedule, goals, and notes from this backup into your current data? Existing items are kept.'
+                    : 'Replace your current tasks, schedule, goals, and settings with this backup?';
+                if (!confirm(message)) return;
 
                 try {
                     const text = await file.text();
-                    const result = importBackup(text);
+                    const result = mode === 'merge' ? mergeBackup(text) : importBackup(text);
                     if (!result.ok) {
-                        this.error = result.error || 'Could not restore backup.';
+                        this.error = result.error || (mode === 'merge' ? 'Could not merge backup.' : 'Could not restore backup.');
                         return;
                     }
-                    // Storage now holds the restored lists; reload, but never write ours back over them
+                    // Storage now holds the updated lists; reload, but never write ours back over them
                     (window.Alpine.store('todos') as { suspendWrites?: () => void } | undefined)?.suspendWrites?.();
                     (window.Alpine.store('pomoState') as { stopTimer?: () => void } | undefined)?.stopTimer?.();
                     window.location.reload();

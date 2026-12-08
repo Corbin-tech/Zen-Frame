@@ -41,7 +41,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
     <div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] items-start">
 
         <!-- Sidebar -->
-        <aside class="order-2 lg:order-1 min-w-0 space-y-6">
+        <aside class="print-hide order-2 lg:order-1 min-w-0 space-y-6">
             <!-- Month calendar -->
             <section class={`${panel} p-5`}>
                 <div class="flex items-center justify-between mb-3">
@@ -143,7 +143,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-white" x-text="$dates.formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })"></h2>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5" x-text="daySummary"></p>
                 </div>
-                <div class="flex items-center gap-1">
+                <div class="print-hide flex flex-wrap items-center gap-1">
                     <button type="button" class={iconButton} x-on:click="selectDate($dates.addDays(selectedDate, -1))" aria-label="Previous day">
                         <Icon name="chevron-left" class="w-5 h-5" />
                     </button>
@@ -151,15 +151,22 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
                         type="button"
                         x-on:click="selectDate(todayKey)"
                         x-show="selectedDate !== todayKey"
-                        class="px-2 py-1 text-sm font-medium rounded-lg text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 transition-colors"
+                        class="touch-height px-2 py-1 text-sm font-medium rounded-lg text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 transition-colors"
                     >Today</button>
                     <button type="button" class={iconButton} x-on:click="selectDate($dates.addDays(selectedDate, 1))" aria-label="Next day">
                         <Icon name="chevron-right" class="w-5 h-5" />
                     </button>
                     <button
                         type="button"
+                        x-on:click="exportIcs()"
+                        class="btn-secondary ml-1 px-2.5 py-1.5"
+                        aria-label="Export calendar (.ics)"
+                        title="Export schedule to .ics calendar file"
+                    >Export .ics</button>
+                    <button
+                        type="button"
                         x-on:click="openModalFor(null)"
-                        class="btn-primary ml-2 px-3 py-1.5"
+                        class="btn-primary ml-1 px-3 py-1.5"
                     >
                         <Icon name="plus" class="w-4 h-4" />
                         Add block
@@ -168,7 +175,7 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             </header>
 
             <!-- Timeline -->
-            <div x-ref="scroller" tabindex="-1" class="focus:outline-none max-h-[36rem] overflow-y-auto overscroll-contain">
+            <div x-ref="scroller" data-print-expand tabindex="-1" class="focus:outline-none max-h-[36rem] overflow-y-auto overscroll-contain">
                 <div class="flex py-3 pr-3 select-none">
                     <!-- Hour labels -->
                     <div class="relative w-16 shrink-0" style={`height: ${timelineHeight}px;`} aria-hidden="true">
@@ -527,6 +534,8 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
     import { isFocusableActiveElement } from '../lib/dom';
     import { blockMinutes } from '../lib/estimates';
     import { createId } from '../lib/id';
+    import { buildScheduleIcs, downloadIcsFile } from '../lib/icsExport';
+    import { dispatchToast } from '../lib/notifications';
     import { DAY_START, DAY_END, HOUR_HEIGHT, SLOT_MINUTES } from '../lib/timeline';
     import { windowsOn } from '../lib/autoPlan';
     import { trapFocus } from '../lib/focusTrap';
@@ -1128,6 +1137,20 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
             deleteBlock() {
                 this.$store.todos.removeScheduledItemWithUndo(this.editingItemId);
                 this.closeModal();
+            },
+
+            exportIcs() {
+                const scheduled = this.$store.todos.scheduledItems;
+                if (!scheduled.length) {
+                    dispatchToast({ title: 'Nothing to export', body: 'Add a block to your schedule first.' });
+                    return;
+                }
+                try {
+                    const ics = buildScheduleIcs(scheduled, this.$store.todos.items);
+                    downloadIcsFile(ics, `zen-frame-schedule-${this.todayKey}.ics`);
+                } catch {
+                    dispatchToast({ title: 'Could not export calendar', body: 'Please try again.' });
+                }
             }
         }));
     });

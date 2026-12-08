@@ -1,5 +1,6 @@
 // Reads and writes JSON in localStorage safely, and handles full-app backup/restore.
-import { normalizeStoredData } from "./storedData";
+import { normalizeStoredData, sanitizeTodoHierarchy } from "./storedData";
+import type { Todo } from "../stores/todoStore";
 
 const BACKUP_KEYS = [
   "todos",
@@ -153,7 +154,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-export function importBackup(raw: string): { ok: boolean; error?: string; count?: number } {
+type ParsedBackup =
+  | { ok: false; error: string }
+  | { ok: true; entries: Array<[BackupKey, unknown]>; preservedKeys: Set<string> };
+
+function parseBackupPayload(raw: string): ParsedBackup {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -198,6 +203,32 @@ export function importBackup(raw: string): { ok: boolean; error?: string; count?
       : []
   );
 
+  return { ok: true, entries, preservedKeys };
+}
+
+function rollbackStorage(managedKeys: readonly string[], previous: Array<readonly [string, string | null]>): void {
+  for (const key of managedKeys) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Best effort if storage is unavailable
+    }
+  }
+  for (const [oldKey, oldValue] of previous) {
+    if (oldValue === null) continue;
+    try {
+      localStorage.setItem(oldKey, oldValue);
+    } catch {
+      // Best effort: the old value fit before, so this rarely fails
+    }
+  }
+}
+
+export function importBackup(raw: string): { ok: boolean; error?: string; count?: number } {
+  const parsed = parseBackupPayload(raw);
+  if (!parsed.ok) return parsed;
+  const { entries, preservedKeys } = parsed;
+
   // Keep the current values so a write that fails partway can be rolled back
   const managedKeys: readonly string[] = [...BACKUP_KEYS, ...TRANSIENT_CLEAR_ON_RESTORE];
   let previous: Array<readonly [string, string | null]>;
@@ -218,23 +249,131 @@ export function importBackup(raw: string): { ok: boolean; error?: string; count?
       localStorage.setItem(key, STRING_KEYS.has(key) ? value as string : JSON.stringify(value));
     }
   } catch {
-    for (const key of managedKeys) {
-      try {
-        localStorage.removeItem(key);
-      } catch {
-        // Best effort if storage is unavailable
-      }
-    }
-    for (const [oldKey, oldValue] of previous) {
-      if (oldValue === null) continue;
-      try {
-        localStorage.setItem(oldKey, oldValue);
-      } catch {
-        // Best effort: the old value fit before, so this rarely fails
-      }
-    }
+    rollbackStorage(managedKeys, previous);
     return { ok: false, error: "Your browser storage is full. Nothing was restored." };
   }
 
   return { ok: true, count: entries.length };
+}
+
+function mergeById<T extends { id: string }>(current: T[], incoming: T[]): { merged: T[]; added: number } {
+  const seen = new Set(current.map(item => item.id));
+  const extra = incoming.filter(item => !seen.has(item.id));
+  return { merged: [...current, ...extra], added: extra.length };
+}
+
+export function mergeBackup(raw: string): { ok: boolean; error?: string; count?: number; added?: number } {
+  const parsed = parseBackupPayload(raw);
+  if (!parsed.ok) return parsed;
+  const { entries } = parsed;
+
+  const managedKeys: readonly string[] = [...BACKUP_KEYS, ...TRANSIENT_CLEAR_ON_RESTORE];
+  let previous: Array<readonly [string, string | null]>;
+  try {
+    previous = managedKeys.map(key => [key, localStorage.getItem(key)] as const);
+  } catch {
+    return { ok: false, error: "Your browser storage is unavailable. Nothing was merged." };
+  }
+  const prevMap = new Map<string, string | null>(previous);
+
+  const readCurrent = <T>(key: BackupKey, fallback: T): T => {
+    const stored = prevMap.get(key);
+    if (stored === null || stored === undefined) return fallback;
+    if (STRING_KEYS.has(key)) return stored as unknown as T;
+    try {
+      return normalizeStoredData(key, JSON.parse(stored)) as T;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const toWrite: Array<[BackupKey, string]> = [];
+  let added = 0;
+
+  for (const [key, incoming] of entries) {
+    if (key === "todos") {
+      const current = readCurrent<Todo[]>(key, []);
+      const res = mergeById(current, incoming as Todo[]);
+      added += res.added;
+      toWrite.push([key, JSON.stringify(sanitizeTodoHierarchy(res.merged))]);
+    } else if (key === "scheduledItems" || key === "goals" || key === "notes" || key === "wins") {
+      const current = readCurrent<Array<{ id: string }>>(key, []);
+      const res = mergeById(current, incoming as Array<{ id: string }>);
+      added += res.added;
+      toWrite.push([key, JSON.stringify(res.merged)]);
+    } else if (key === "skippedClusters") {
+      const current = readCurrent<string[]>(key, []);
+      const seen = new Set(current);
+      const extra = (incoming as string[]).filter(id => !seen.has(id));
+      toWrite.push([key, JSON.stringify([...current, ...extra])]);
+    } else if (key === "history") {
+      const current = readCurrent<Array<Record<string, unknown>>>(key, []);
+      const historyKey = (r: Record<string, unknown>) => `${r.taskId}|${r.at}|${r.blockId ?? ""}`;
+      const seen = new Set(current.map(historyKey));
+      const extra = (incoming as Array<Record<string, unknown>>).filter(r => !seen.has(historyKey(r)));
+      added += extra.length;
+      const merged = [...current, ...extra]
+        .sort((a, b) => String(a.at).localeCompare(String(b.at)))
+        .slice(-5000);
+      toWrite.push([key, JSON.stringify(merged)]);
+    } else if (key === "pomoSessions") {
+      const current = readCurrent<Array<Record<string, unknown>>>(key, []);
+      const sessionKey = (s: Record<string, unknown>) => `${s.completedAt}|${s.minutes}|${s.taskId ?? ""}`;
+      const seen = new Set(current.map(sessionKey));
+      const extra = (incoming as Array<Record<string, unknown>>).filter(s => !seen.has(sessionKey(s)));
+      added += extra.length;
+      const merged = [...current, ...extra]
+        .sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))
+        .slice(-500);
+      toWrite.push([key, JSON.stringify(merged)]);
+    } else if (key === "checkIns") {
+      const current = readCurrent<Record<string, unknown>>(key, {});
+      const incomingMap = incoming as Record<string, unknown>;
+      const merged: Record<string, unknown> = { ...current };
+      for (const [week, entry] of Object.entries(incomingMap)) {
+        if (!(week in merged)) {
+          merged[week] = entry;
+          added += 1;
+        }
+      }
+      toWrite.push([key, JSON.stringify(merged)]);
+    } else if (key === "planning") {
+      const hasLocal = prevMap.get(key) !== null;
+      const current = readCurrent<{ availability: Array<{ id: string }>; duration: number; gap: number }>(
+        key,
+        { availability: [], duration: 45, gap: 15 }
+      );
+      const inc = incoming as { availability: Array<{ id: string }>; duration: number; gap: number };
+      const res = mergeById(current.availability, inc.availability);
+      added += res.added;
+      toWrite.push([key, JSON.stringify({
+        availability: res.merged,
+        duration: hasLocal ? current.duration : inc.duration,
+        gap: hasLocal ? current.gap : inc.gap
+      })]);
+    } else if (STRING_KEYS.has(key)) {
+      if (prevMap.get(key) === null) {
+        toWrite.push([key, incoming as string]);
+      }
+    } else {
+      // Preserve local settings and pomoState when already set; adopt backup only if absent locally
+      if (prevMap.get(key) === null) {
+        toWrite.push([key, JSON.stringify(incoming)]);
+      }
+    }
+  }
+
+  try {
+    for (const key of TRANSIENT_CLEAR_ON_RESTORE) {
+      localStorage.removeItem(key);
+    }
+    for (const [key, serialized] of toWrite) {
+      localStorage.setItem(key, serialized);
+    }
+  } catch {
+    rollbackStorage(managedKeys, previous);
+    return { ok: false, error: "Your browser storage is full. Nothing was merged." };
+  }
+
+  return { ok: true, count: entries.length, added };
 }
