@@ -94,7 +94,7 @@
             
             skipTask() {
                 if (this.currentTodo) {
-                    this.$store.todos.skipTaskToEndOfCluster(this.currentTodo.id);
+                    this.$store.todos.deferTaskInZen(this.currentTodo.id);
                 }
             },
             

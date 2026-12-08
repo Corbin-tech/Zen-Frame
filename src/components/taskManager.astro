@@ -545,20 +545,12 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
             return true;
         },
 
-        // x: the same store call the row's checkbox makes. The row usually folds
-        // into its "Completed" section, so focus follows to the row that took its
-        // place -- or stays on it when it is still visible, while searching
+        // x follows the same completion path as the row's checkbox, including its
+        // focus fallback and completion announcement.
         completeTask(taskId, row) {
-            const todos = this.$store.todos;
-            if (!todos.find(taskId)) return;
-            const at = this.visibleRows().indexOf(row);
-            todos.toggleTodo(taskId);
-            this.$nextTick(() => {
-                if (this.isVisible(row)) { row.focus(); return; }
-                const remaining = this.visibleRows();
-                const target = remaining[Math.min(Math.max(at, 0), remaining.length - 1)];
-                if (target) target.focus();
-            });
+            const task = this.$store.todos.find(taskId);
+            if (!task) return;
+            this.toggleRowDone(task, row);
         },
 
         // e or Enter: the same affordance as the "..." sheet's Edit name, routed

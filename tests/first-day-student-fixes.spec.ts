@@ -79,15 +79,14 @@ test('auto-plan clears its no-result message when moving to tomorrow and explain
   await page.getByRole('button', { name: 'Auto-plan', exact: true }).click();
   await page.getByRole('button', { name: 'Plan this day', exact: true }).click();
 
-  // The panel shows its result twice: once on screen and once in a live region that is always mounted
-  const endedMessage = page.getByRole('status').filter({ hasText: "Nothing to plan: today's free hours have ended. Try another day or Plan 7 days." });
+  const endedMessage = page.locator('[data-plan-result]', { hasText: "Nothing to plan: today's free hours have ended. Try another day or Plan 7 days." });
   await expect(endedMessage).toBeVisible();
 
   await page.getByRole('button', { name: 'Next day' }).click();
   await expect(endedMessage).toBeHidden();
 
   await page.getByRole('button', { name: 'Plan this day', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: /^Planned 1 task\.$/ })).toBeVisible();
+  await expect(page.locator('[data-plan-result]', { hasText: /^Planned 1 task\.$/ })).toBeVisible();
 });
 
 test('global New dialog parses task shorthand and shows preview chips', async ({ page }) => {

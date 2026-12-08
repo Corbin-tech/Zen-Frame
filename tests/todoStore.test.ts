@@ -99,7 +99,7 @@ test.each([false, true])("converting a weekly block keeps the chosen day's compl
   expect(store.history).toEqual([firstTick, otherTick]);
 });
 
-test.each([false, true])("skipping an unclustered task advances Zen and moves it behind its open siblings (started: %s)", (isStarted) => {
+test.each([false, true])("skipping an unclustered task advances Zen and moves it behind the other open tasks (started: %s)", (isStarted) => {
   const startedAt = "2026-01-01T10:00:00.000Z";
   const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: startedAt };
   const started: Todo = { ...defaults, id: "started", todo: "Review project brief", ...(isStarted ? { startedAt } : {}) };
@@ -110,7 +110,7 @@ test.each([false, true])("skipping an unclustered task advances Zen and moves it
     nextTask: Todo | null;
     zenTaskOrder: Todo[];
     saveTodos(): void;
-    skipTaskToEndOfCluster(id: string): void;
+    deferTaskInZen(id: string): void;
   }) => void>();
   vi.stubGlobal("window", { Alpine: { store: registerStore } });
   initStores();
@@ -120,33 +120,33 @@ test.each([false, true])("skipping an unclustered task advances Zen and moves it
   const clustered: Todo = { ...defaults, id: "clustered", todo: "Prepare report", parentId: cluster.id };
   store.items = [started, queued, last, cluster, clustered];
 
-  store.skipTaskToEndOfCluster(started.id);
+  store.deferTaskInZen(started.id);
 
   expect(store.nextTask?.id).toBe(queued.id);
-  expect(store.zenTaskOrder.map(task => task.id)).toEqual([queued.id, last.id, started.id, clustered.id]);
-  expect(store.items.map(task => task.id)).toEqual([queued.id, last.id, started.id, cluster.id, clustered.id]);
+  expect(store.zenTaskOrder.map(task => task.id)).toEqual([queued.id, last.id, clustered.id, started.id]);
+  expect(store.items.map(task => task.id)).toEqual([queued.id, last.id, cluster.id, clustered.id, started.id]);
   expect(started.startedAt).toBe(isStarted ? startedAt : undefined);
 
   store.items = [started, cluster];
   vi.mocked(store.saveTodos).mockClear();
-  store.skipTaskToEndOfCluster(started.id);
-  store.skipTaskToEndOfCluster("missing");
-  store.skipTaskToEndOfCluster(cluster.id);
+  store.deferTaskInZen(started.id);
+  store.deferTaskInZen("missing");
+  store.deferTaskInZen(cluster.id);
   expect(store.items).toEqual([started, cluster]);
   expect(store.saveTodos).not.toHaveBeenCalled();
 
   store.items = [];
-  store.skipTaskToEndOfCluster(started.id);
+  store.deferTaskInZen(started.id);
   expect(store.nextTask).toBeNull();
 });
 
-test("skipTaskToEndOfCluster advances past a single-task cluster when another open task exists", () => {
+test("deferTaskInZen advances past a single-task cluster when another open task exists", () => {
   const store = setupStore<{
     items: Todo[];
     skippedClusters: string[];
     nextTask: Todo | null;
     saveTodos(): void;
-    skipTaskToEndOfCluster(id: string): void;
+    deferTaskInZen(id: string): void;
   }>();
   const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" };
   const cluster: Todo = { ...defaults, id: "cluster-a", todo: "Kitchen", isCluster: true };
@@ -155,19 +155,47 @@ test("skipTaskToEndOfCluster advances past a single-task cluster when another op
   store.items = [cluster, loneClustered, loose];
 
   expect(store.nextTask?.id).toBe(loneClustered.id);
-  store.skipTaskToEndOfCluster(loneClustered.id);
+  store.deferTaskInZen(loneClustered.id);
   expect(store.nextTask?.id).toBe(loose.id);
 
   // Skipping the sole loose task after the cluster was skipped cycles back instead of repeating
-  store.skipTaskToEndOfCluster(loose.id);
+  store.deferTaskInZen(loose.id);
   expect(store.nextTask?.id).toBe(loneClustered.id);
 
   // Skipping the sole unclustered open task moves it behind the remaining open task
   store.skippedClusters = [];
   store.items = [loose, cluster, loneClustered];
   expect(store.nextTask?.id).toBe(loose.id);
-  store.skipTaskToEndOfCluster(loose.id);
+  store.deferTaskInZen(loose.id);
   expect(store.nextTask?.id).toBe(loneClustered.id);
+});
+
+test("repeated Not now rotates through clustered and loose tasks instead of starving either group", () => {
+  const store = setupStore<{
+    items: Todo[];
+    skippedClusters: string[];
+    nextTask: Todo | null;
+    saveTodos(): void;
+    deferTaskInZen(id: string): void;
+  }>();
+  const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" };
+  const clusterA: Todo = { ...defaults, id: "cluster-a", todo: "Kitchen", isCluster: true };
+  const clusterB: Todo = { ...defaults, id: "cluster-b", todo: "Moving", isCluster: true };
+  const taskA: Todo = { ...defaults, id: "task-a", todo: "Pack dishes", parentId: clusterA.id };
+  const taskB: Todo = { ...defaults, id: "task-b", todo: "Reserve moving van", parentId: clusterB.id };
+  const looseA: Todo = { ...defaults, id: "loose-a", todo: "Buy packing tape" };
+  const looseB: Todo = { ...defaults, id: "loose-b", todo: "Forward mail" };
+  store.items = [clusterA, taskA, clusterB, taskB, looseA, looseB];
+
+  const shown: string[] = [];
+  for (let count = 0; count < 5; count += 1) {
+    const current = store.nextTask;
+    if (!current) break;
+    shown.push(current.id);
+    store.deferTaskInZen(current.id);
+  }
+
+  expect(shown).toEqual([taskA.id, taskB.id, looseA.id, looseB.id, taskA.id]);
 });
 
 function sharedTabs() {
@@ -380,21 +408,21 @@ test("skipping a started task in Zen advances to its open sibling without stoppi
     items: Todo[];
     nextTask: Todo | null;
     saveTodos(): void;
-    skipTaskToEndOfCluster(id: string): void;
+    deferTaskInZen(id: string): void;
     boardColumn(task: Todo): string;
     moveToColumn(id: string, column: "todo" | "doing", targetId?: string, after?: boolean): void;
   }>();
   store.items = [started, queued];
 
   expect(store.nextTask?.id).toBe(started.id);
-  store.skipTaskToEndOfCluster(started.id);
+  store.deferTaskInZen(started.id);
 
   expect(store.items.map(task => task.id)).toEqual([queued.id, started.id]);
   expect(store.nextTask?.id).toBe(queued.id);
   expect(store.boardColumn(started)).toBe("doing");
   expect(started.startedAt).toBe(startedAt);
 
-  store.skipTaskToEndOfCluster(queued.id);
+  store.deferTaskInZen(queued.id);
   expect(store.nextTask?.id).toBe(started.id);
 
   store.moveToColumn(started.id, "todo");

@@ -1,6 +1,6 @@
 import { formatTime, minutesNow } from "../lib/dates";
 import { loadJson, saveJson, loadSessionJson, saveSessionJson, removeSession } from "../lib/storage";
-import { UNDO_TOAST_MS } from "../lib/notifications";
+import { dispatchToast, UNDO_TOAST_MS } from "../lib/notifications";
 
 export const CYCLE_LENGTH = 4;
 export const BREATH_COUNT = 3;
@@ -508,23 +508,21 @@ export function initPomoStore() {
         }, UNDO_WINDOW_MS);
       };
       scheduleExpiry();
-      window.dispatchEvent(new CustomEvent("app-toast", {
-        detail: {
-          title,
-          body: "",
-          actionLabel: "Undo",
-          onAction: () => this.restoreSnapshot(stored),
-          onPause: () => {
-            if (this.undoSnapshot === stored && this.undoTimer) {
-              clearTimeout(this.undoTimer);
-              this.undoTimer = null;
-            }
-          },
-          onResume: () => {
-            if (this.undoSnapshot === stored) scheduleExpiry();
+      dispatchToast({
+        title,
+        body: "",
+        actionLabel: "Undo",
+        onAction: () => this.restoreSnapshot(stored),
+        onPause: () => {
+          if (this.undoSnapshot === stored && this.undoTimer) {
+            clearTimeout(this.undoTimer);
+            this.undoTimer = null;
           }
+        },
+        onResume: () => {
+          if (this.undoSnapshot === stored) scheduleExpiry();
         }
-      }));
+      });
     },
 
     restoreSnapshot(snapshot?: PomoSnapshot): void {

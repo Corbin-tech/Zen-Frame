@@ -223,6 +223,13 @@ test('Tasks keyboard flows preserve focus and Ctrl+Z triggers Undo', async ({ pa
   const activeTag = await page.evaluate(() => document.activeElement?.tagName);
   expect(activeTag).not.toBe('BODY');
   await expect(page.locator('[role="status"]', { hasText: /Marked Reserve large moving van done/ })).toHaveCount(1);
+
+  // Completing with the x keyboard shortcut uses the same focus and announcement path
+  await page.locator('#item-t3').focus();
+  await page.keyboard.press('x');
+  const activeAfterShortcut = await page.evaluate(() => document.activeElement?.tagName);
+  expect(activeAfterShortcut).not.toBe('BODY');
+  await expect(page.locator('[role="status"]', { hasText: /Marked Forward mail done/ })).toHaveCount(1);
 });
 
 test('Skip link jumps to #workspace-content and global timer pill announces remaining time', async ({ page }) => {

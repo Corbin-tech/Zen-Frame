@@ -142,7 +142,7 @@ const timeSelect = 'rounded-lg border-gray-200 dark:border-slate-600 bg-white da
     </div>
     <span class="sr-only" role="status" aria-live="polite" x-text="result"></span>
     <div x-show="result || lastPlan?.blocks.length" x-cloak class="mt-2 flex items-center justify-between gap-2 text-xs text-gray-600 dark:text-gray-300">
-        <span x-text="result"></span>
+        <span data-plan-result x-text="result"></span>
         <button x-show="lastPlan?.blocks.length" type="button" x-on:click="undo()" class="hit-area font-semibold text-teal-700 dark:text-teal-400 hover:underline">Undo</button>
     </div>
     </div>

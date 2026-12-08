@@ -3,7 +3,7 @@ import Icon from './Icon.astro';
 // In-app toasts, stacked in the bottom corner. Anything can fire one with a window
 // "app-toast" CustomEvent (src/lib/notifications.ts dispatchToast(), or directly);
 // they show even when browser notifications are blocked.
-// Detail: { title, body?, actionLabel?, onAction? }. The optional action renders
+// Detail: ToastDetail from src/lib/notifications.ts. The optional action renders
 // one quiet text button (e.g. "Undo") that runs onAction() and dismisses the toast.
 ---
 
