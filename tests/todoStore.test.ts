@@ -99,7 +99,7 @@ test.each([false, true])("converting a weekly block keeps the chosen day's compl
   expect(store.history).toEqual([firstTick, otherTick]);
 });
 
-test.each([false, true])("skipping an unclustered task advances Zen and moves it behind its open siblings (started: %s)", (isStarted) => {
+test.each([false, true])("skipping an unclustered task advances Zen and moves it behind the other open tasks (started: %s)", (isStarted) => {
   const startedAt = "2026-01-01T10:00:00.000Z";
   const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: startedAt };
   const started: Todo = { ...defaults, id: "started", todo: "Review project brief", ...(isStarted ? { startedAt } : {}) };
@@ -110,7 +110,7 @@ test.each([false, true])("skipping an unclustered task advances Zen and moves it
     nextTask: Todo | null;
     zenTaskOrder: Todo[];
     saveTodos(): void;
-    skipTaskToEndOfCluster(id: string): void;
+    deferTaskInZen(id: string): void;
   }) => void>();
   vi.stubGlobal("window", { Alpine: { store: registerStore } });
   initStores();
@@ -120,24 +120,119 @@ test.each([false, true])("skipping an unclustered task advances Zen and moves it
   const clustered: Todo = { ...defaults, id: "clustered", todo: "Prepare report", parentId: cluster.id };
   store.items = [started, queued, last, cluster, clustered];
 
-  store.skipTaskToEndOfCluster(started.id);
+  store.deferTaskInZen(started.id);
 
   expect(store.nextTask?.id).toBe(queued.id);
-  expect(store.zenTaskOrder.map(task => task.id)).toEqual([queued.id, last.id, started.id, clustered.id]);
-  expect(store.items.map(task => task.id)).toEqual([queued.id, last.id, started.id, cluster.id, clustered.id]);
+  expect(store.zenTaskOrder.map(task => task.id)).toEqual([queued.id, last.id, clustered.id, started.id]);
+  expect(store.items.map(task => task.id)).toEqual([queued.id, last.id, cluster.id, clustered.id, started.id]);
   expect(started.startedAt).toBe(isStarted ? startedAt : undefined);
 
   store.items = [started, cluster];
   vi.mocked(store.saveTodos).mockClear();
-  store.skipTaskToEndOfCluster(started.id);
-  store.skipTaskToEndOfCluster("missing");
-  store.skipTaskToEndOfCluster(cluster.id);
+  store.deferTaskInZen(started.id);
+  store.deferTaskInZen("missing");
+  store.deferTaskInZen(cluster.id);
   expect(store.items).toEqual([started, cluster]);
   expect(store.saveTodos).not.toHaveBeenCalled();
 
   store.items = [];
-  store.skipTaskToEndOfCluster(started.id);
+  store.deferTaskInZen(started.id);
   expect(store.nextTask).toBeNull();
+});
+
+test("deferTaskInZen advances past a single-task cluster when another open task exists", () => {
+  const store = setupStore<{
+    items: Todo[];
+    skippedClusters: string[];
+    nextTask: Todo | null;
+    saveTodos(): void;
+    deferTaskInZen(id: string): void;
+  }>();
+  const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" };
+  const cluster: Todo = { ...defaults, id: "cluster-a", todo: "Kitchen", isCluster: true };
+  const loneClustered: Todo = { ...defaults, id: "task-a", todo: "Pack dishes", parentId: cluster.id };
+  const loose: Todo = { ...defaults, id: "task-b", todo: "Reserve moving van" };
+  store.items = [cluster, loneClustered, loose];
+
+  expect(store.nextTask?.id).toBe(loneClustered.id);
+  store.deferTaskInZen(loneClustered.id);
+  expect(store.nextTask?.id).toBe(loose.id);
+
+  // Skipping the sole loose task after the cluster was skipped cycles back instead of repeating
+  store.deferTaskInZen(loose.id);
+  expect(store.nextTask?.id).toBe(loneClustered.id);
+
+  // Skipping the sole unclustered open task moves it behind the remaining open task
+  store.skippedClusters = [];
+  store.items = [loose, cluster, loneClustered];
+  expect(store.nextTask?.id).toBe(loose.id);
+  store.deferTaskInZen(loose.id);
+  expect(store.nextTask?.id).toBe(loneClustered.id);
+});
+
+test("repeated Not now rotates through clustered and loose tasks instead of starving either group", () => {
+  const store = setupStore<{
+    items: Todo[];
+    skippedClusters: string[];
+    nextTask: Todo | null;
+    saveTodos(): void;
+    deferTaskInZen(id: string): void;
+  }>();
+  const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" };
+  const clusterA: Todo = { ...defaults, id: "cluster-a", todo: "Kitchen", isCluster: true };
+  const clusterB: Todo = { ...defaults, id: "cluster-b", todo: "Moving", isCluster: true };
+  const taskA: Todo = { ...defaults, id: "task-a", todo: "Pack dishes", parentId: clusterA.id };
+  const taskB: Todo = { ...defaults, id: "task-b", todo: "Reserve moving van", parentId: clusterB.id };
+  const looseA: Todo = { ...defaults, id: "loose-a", todo: "Buy packing tape" };
+  const looseB: Todo = { ...defaults, id: "loose-b", todo: "Forward mail" };
+  store.items = [clusterA, taskA, clusterB, taskB, looseA, looseB];
+
+  const shown: string[] = [];
+  for (let count = 0; count < 5; count += 1) {
+    const current = store.nextTask;
+    if (!current) break;
+    shown.push(current.id);
+    store.deferTaskInZen(current.id);
+  }
+
+  expect(shown).toEqual([taskA.id, taskB.id, looseA.id, looseB.id, taskA.id]);
+});
+
+test("repeated Not now does not starve a single-task cluster alongside a multi-task cluster", () => {
+  const store = setupStore<{
+    items: Todo[];
+    skippedClusters: string[];
+    nextTask: Todo | null;
+    saveTodos(): void;
+    skipCluster(id: string): void;
+    deferTaskInZen(id: string): void;
+  }>();
+  const defaults = { completed: false, isCluster: false, isPinned: false, parentId: null, createdAt: "2026-01-01" };
+  const singleCluster: Todo = { ...defaults, id: "cluster-single", todo: "Kitchen", isCluster: true };
+  const multiCluster: Todo = { ...defaults, id: "cluster-multi", todo: "Moving", isCluster: true };
+  const soloTask: Todo = { ...defaults, id: "solo", todo: "Pack dishes", parentId: singleCluster.id };
+  const multiA: Todo = { ...defaults, id: "multi-a", todo: "Reserve van", parentId: multiCluster.id };
+  const multiB: Todo = { ...defaults, id: "multi-b", todo: "Buy tape", parentId: multiCluster.id };
+  const loose: Todo = { ...defaults, id: "loose", todo: "Forward mail" };
+  store.items = [singleCluster, soloTask, multiCluster, multiA, multiB, loose];
+
+  const shown: string[] = [];
+  for (let count = 0; count < 5; count += 1) {
+    const current = store.nextTask;
+    if (!current) break;
+    shown.push(current.id);
+    store.deferTaskInZen(current.id);
+  }
+
+  expect(shown).toEqual([soloTask.id, multiA.id, multiB.id, loose.id, soloTask.id]);
+  expect(store.skippedClusters).toEqual([]);
+
+  // Deferring the only non-skipped task still resets explicitly skipped clusters
+  store.skippedClusters = [singleCluster.id, multiCluster.id];
+  expect(store.nextTask?.id).toBe(loose.id);
+  store.deferTaskInZen(loose.id);
+  expect(store.skippedClusters).toEqual([]);
+  expect(store.nextTask?.id).toBe(multiA.id);
 });
 
 function sharedTabs() {
@@ -350,21 +445,21 @@ test("skipping a started task in Zen advances to its open sibling without stoppi
     items: Todo[];
     nextTask: Todo | null;
     saveTodos(): void;
-    skipTaskToEndOfCluster(id: string): void;
+    deferTaskInZen(id: string): void;
     boardColumn(task: Todo): string;
     moveToColumn(id: string, column: "todo" | "doing", targetId?: string, after?: boolean): void;
   }>();
   store.items = [started, queued];
 
   expect(store.nextTask?.id).toBe(started.id);
-  store.skipTaskToEndOfCluster(started.id);
+  store.deferTaskInZen(started.id);
 
   expect(store.items.map(task => task.id)).toEqual([queued.id, started.id]);
   expect(store.nextTask?.id).toBe(queued.id);
   expect(store.boardColumn(started)).toBe("doing");
   expect(started.startedAt).toBe(startedAt);
 
-  store.skipTaskToEndOfCluster(queued.id);
+  store.deferTaskInZen(queued.id);
   expect(store.nextTask?.id).toBe(started.id);
 
   store.moveToColumn(started.id, "todo");
@@ -871,4 +966,176 @@ test("shifting and positioning open tasks skips completed siblings in the same l
   const betaDone = made({ id: "beta-done", todo: "Beta done", completed: true, parentId: "beta" });
   store.items.push(beta, betaDone);
   expect(store.milestoneOf(betaDone)).toBe("cluster");
+});
+
+test("carryOverToTomorrow moves the due date without moving or double-booking scheduled blocks", () => {
+  const store = setupStore<{
+    items: Todo[];
+    scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+    saveTodos(): void;
+    find(id: string): Todo | undefined;
+    carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+    saveScheduledItem(entry: { id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }): void;
+    scheduledItemsOn(dateKey?: string): Array<{ id: string }>;
+  }>();
+  const plumber = made({ id: "plumber", todo: "Book plumber", dueDate: "2026-12-01" });
+  const audit = made({ id: "audit", todo: "Audit contract scope", dueDate: "2026-12-02" });
+  store.items = [plumber, audit];
+  store.scheduledItems = [
+    { id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 585 },
+    { id: "b2", taskId: "audit", date: "2026-12-02", startTimeMinutes: 540, endTimeMinutes: 600 }
+  ];
+
+  const moved = store.carryOverToTomorrow(["plumber"], "2026-12-02");
+
+  expect(moved).toBe(1);
+  expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+  expect(store.scheduledItemsOn("2026-12-01").map(b => b.id)).toEqual(["b1"]);
+  expect(store.scheduledItemsOn("2026-12-02").map(b => b.id)).toEqual(["b2"]);
+  expect(store.saveTodos).toHaveBeenCalledTimes(1);
+
+  // Resizing the retained block on the same day must not undo the carried-over dueDate
+  store.saveScheduledItem({ id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 600 });
+  expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+
+  // Converting a repeating routine to a one-off block on its start date still syncs dueDate
+  const routine = made({ id: "routine", todo: "Weekly review" });
+  store.items.push(routine);
+  (store.scheduledItems as any[]).push({
+    id: "r1",
+    taskId: "routine",
+    date: "2026-12-01",
+    startTimeMinutes: 600,
+    endTimeMinutes: 630,
+    repeat: { days: [2], doneDates: [] }
+  });
+  store.saveScheduledItem({ id: "r1", taskId: "routine", date: "2026-12-01", startTimeMinutes: 600, endTimeMinutes: 630 });
+  expect(store.find("routine")?.dueDate).toBe("2026-12-01");
+});
+
+test("autoPlan keeps today's carry-over intact when planning today, and plans it when planning tomorrow", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 1, 18, 0, 0));
+  try {
+    const store = setupStore<{
+      items: Todo[];
+      scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+      planning: { availability: Array<{ id: string; weekdays: number[]; start: number; end: number }>; duration: number; gap: number };
+      find(id: string): Todo | undefined;
+      carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+      autoPlan(fromDate: string, dayCount: number): { blocks: Array<{ taskId: string; date: string }> };
+      scheduledItemsOn(dateKey?: string): Array<{ id: string; taskId: string }>;
+    }>();
+    const plumber = made({ id: "plumber", todo: "Book plumber", dueDate: "2026-12-01", estimateMinutes: 45 });
+    store.items = [plumber];
+    store.scheduledItems = [
+      { id: "b1", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 540, endTimeMinutes: 585 }
+    ];
+    // Open evening slot on today (19:00-21:00) plus tomorrow
+    store.planning = {
+      availability: [{ id: "w1", weekdays: [0, 1, 2, 3, 4, 5, 6], start: 1140, end: 1260 }],
+      duration: 60,
+      gap: 0
+    };
+
+    store.carryOverToTomorrow(["plumber"], "2026-12-02");
+
+    // Planning from today must not pull the carried-over task back onto today or erase b1
+    const todayPlan = store.autoPlan("2026-12-01", 2);
+    expect(todayPlan.blocks).toHaveLength(0);
+    expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+    expect(store.scheduledItemsOn("2026-12-01").map(b => b.id)).toEqual(["b1"]);
+
+    // Planning from tomorrow still books the carried-over task onto tomorrow
+    const tomorrowPlan = store.autoPlan("2026-12-02", 1);
+    expect(tomorrowPlan.blocks).toHaveLength(1);
+    expect(store.scheduledItemsOn("2026-12-02").map(b => b.taskId)).toContain("plumber");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("autoPlan keeps a carry-over with a block before today out of today's plan, and plans it from tomorrow", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 1, 18, 0, 0));
+  try {
+    const store = setupStore<{
+      items: Todo[];
+      scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+      planning: { availability: Array<{ id: string; weekdays: number[]; start: number; end: number }>; duration: number; gap: number };
+      find(id: string): Todo | undefined;
+      carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+      autoPlan(fromDate: string, dayCount: number): { blocks: Array<{ taskId: string; date: string }> };
+    }>();
+    store.items = [
+      made({ id: "plumber", todo: "Book plumber", dueDate: "2026-11-30" }),
+      made({ id: "invoice", todo: "Send invoice", dueDate: "2026-11-30" })
+    ];
+    store.scheduledItems = [
+      { id: "b1", taskId: "plumber", date: "2026-11-30", startTimeMinutes: 540, endTimeMinutes: 585 },
+      { id: "b2", taskId: "invoice", date: "2026-11-30", startTimeMinutes: 600, endTimeMinutes: 645 }
+    ];
+    store.planning = {
+      availability: [{ id: "w1", weekdays: [0, 1, 2, 3, 4, 5, 6], start: 1140, end: 1260 }],
+      duration: 60,
+      gap: 0
+    };
+
+    store.carryOverToTomorrow(["plumber"], "2026-12-02");
+
+    // Planning from today takes the overdue task, but not the one carried over to tomorrow
+    const todayPlan = store.autoPlan("2026-12-01", 1);
+    expect(todayPlan.blocks.map(b => b.taskId)).toEqual(["invoice"]);
+    expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+    expect(store.scheduledItems.map(b => b.id)).toContain("b1");
+
+    // Planning from tomorrow books the carried-over task onto tomorrow
+    const tomorrowPlan = store.autoPlan("2026-12-02", 1);
+    expect(tomorrowPlan.blocks).toEqual([expect.objectContaining({ taskId: "plumber", date: "2026-12-02" })]);
+    expect(store.find("plumber")?.dueDate).toBe("2026-12-02");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("autoPlan for a later day keeps blocks that have not ended yet", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 1, 8, 0, 0));
+  try {
+    const store = setupStore<{
+      items: Todo[];
+      scheduledItems: Array<{ id: string; taskId: string; date: string; startTimeMinutes: number; endTimeMinutes: number }>;
+      planning: { availability: Array<{ id: string; weekdays: number[]; start: number; end: number }>; duration: number; gap: number };
+      find(id: string): Todo | undefined;
+      carryOverToTomorrow(taskIds: string[], tomorrowKey?: string): number;
+      autoPlan(fromDate: string, dayCount: number): { blocks: Array<{ taskId: string; date: string }> };
+    }>();
+    store.items = [
+      made({ id: "standup", todo: "Prep standup", dueDate: "2026-12-04" }),
+      made({ id: "review", todo: "Review draft", dueDate: "2026-12-04" }),
+      made({ id: "plumber", todo: "Book plumber", dueDate: "2026-12-01" })
+    ];
+    store.scheduledItems = [
+      { id: "later-today", taskId: "standup", date: "2026-12-01", startTimeMinutes: 840, endTimeMinutes: 885 },
+      { id: "tomorrow", taskId: "review", date: "2026-12-02", startTimeMinutes: 600, endTimeMinutes: 645 },
+      { id: "ended", taskId: "plumber", date: "2026-12-01", startTimeMinutes: 420, endTimeMinutes: 465 }
+    ];
+    store.planning = {
+      availability: [{ id: "w1", weekdays: [0, 1, 2, 3, 4, 5, 6], start: 1140, end: 1260 }],
+      duration: 60,
+      gap: 0
+    };
+    store.carryOverToTomorrow(["plumber"], "2026-12-02");
+
+    const plan = store.autoPlan("2026-12-03", 1);
+
+    // Only the carried-over task with an ended block moves; the coming blocks stay where they are
+    expect(plan.blocks).toEqual([expect.objectContaining({ taskId: "plumber", date: "2026-12-03" })]);
+    expect(store.scheduledItems.map(b => b.id)).toEqual(expect.arrayContaining(["later-today", "tomorrow"]));
+    expect(store.scheduledItems.map(b => b.id)).not.toContain("ended");
+    expect(store.find("standup")?.dueDate).toBe("2026-12-04");
+    expect(store.find("review")?.dueDate).toBe("2026-12-04");
+  } finally {
+    vi.useRealTimers();
+  }
 });

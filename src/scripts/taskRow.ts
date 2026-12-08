@@ -8,13 +8,12 @@ interface RowTask {
 }
 
 // The store methods the sheet calls; the same ones the row's inline controls use,
-// so delete keeps firing the Undo toast and moves keep their keyboard semantics.
+// so moves keep their keyboard semantics.
 interface TodosApi {
     shiftTask(taskId: string, direction: -1 | 1): void;
     getTaskPosition(taskId: string): number;
     isFirstTask(taskId: string): boolean;
     isLastTask(taskId: string): boolean;
-    deleteTodo(id: string): void;
 }
 
 // Alpine template magics, as they appear on `this` inside a data component. They come
@@ -43,7 +42,6 @@ export interface RowState {
     toggleMenu(task: RowTask): void;
     menuFocus(direction: 1 | -1): void;
     moveTask(task: RowTask, direction: -1 | 1, from: HTMLElement, announce: () => void, canReorder?: boolean): void;
-    deleteTask(task: RowTask): void;
     editName(): void;
     pickDueDate(): void;
     pickEstimate(): void;
@@ -109,12 +107,6 @@ export function taskRow(todos: TodosApi): RowState {
                 if (from.hasAttribute("disabled")) return from.closest<HTMLElement>("[data-task-id]")?.focus();
                 if (document.activeElement !== from) from.focus();
             });
-        },
-
-        deleteTask(this: RowSelf, task: RowTask) {
-            this.closeMenu(false);
-            // The same call as the row's inline delete button: the Undo toast fires
-            todos.deleteTodo(task.id);
         },
 
         // The sheet's entries repeat the row's existing controls rather than adding

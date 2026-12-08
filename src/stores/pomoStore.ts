@@ -1,6 +1,6 @@
 import { formatTime, minutesNow } from "../lib/dates";
 import { loadJson, saveJson, loadSessionJson, saveSessionJson, removeSession } from "../lib/storage";
-import { UNDO_TOAST_MS } from "../lib/notifications";
+import { dispatchToast, UNDO_TOAST_MS } from "../lib/notifications";
 
 export const CYCLE_LENGTH = 4;
 export const BREATH_COUNT = 3;
@@ -88,6 +88,7 @@ interface PomoSnapshot {
   custom: CustomDurations;
   totalTime: number;
   timeLeft: number;
+  hasStarted?: boolean;
   wasRunning: boolean;
   lastCompleted?: CompletedPhase | null;
 }
@@ -156,6 +157,7 @@ export function initPomoStore() {
     isLongBreak: false,
     totalTime: POMO_DURATIONS.pomodoro.work * 60, // Seconds
     timeLeft: POMO_DURATIONS.pomodoro.work * 60, // Seconds
+    hasStarted: false,
     isRunning: false,
     isBreathing: false,
     breathingReducedMotion: false,
@@ -227,7 +229,7 @@ export function initPomoStore() {
     },
 
     get started(): boolean {
-      return this.timeLeft < this.totalTime;
+      return this.hasStarted || this.timeLeft < this.totalTime;
     },
 
     get status(): PomoStatus {
@@ -393,6 +395,7 @@ export function initPomoStore() {
         this.custom = { ...restore.custom };
         this.totalTime = restore.totalTime;
         this.timeLeft = restore.timeLeft;
+        this.hasStarted = Boolean(restore.hasStarted);
         this.selectedTaskId = restore.selectedTaskId;
         this.focusTask = restore.focusTask;
         // startFocus cleared the completion banner; a cancelled breathing start must not lose it
@@ -440,6 +443,7 @@ export function initPomoStore() {
         this.timeLeft = Math.max(0, Math.min(this.totalTime, remaining));
         if (this.timeLeft === 0) this.completeTimer(endsAt);
       };
+      this.hasStarted = true;
       this.isRunning = true;
       this.endsAt = endsAt;
       this.timer = setInterval(tick, 1000);
@@ -489,6 +493,7 @@ export function initPomoStore() {
         custom: { ...this.custom },
         totalTime: this.totalTime,
         timeLeft: this.timeLeft,
+        hasStarted: this.hasStarted,
         wasRunning: this.isRunning,
         lastCompleted: this.lastCompleted
       };
@@ -496,17 +501,28 @@ export function initPomoStore() {
       this.undoSnapshot = snapshot;
       // Read it back: in an Alpine store this is a reactive proxy, which never equals the raw object.
       const stored = this.undoSnapshot;
-      this.undoTimer = setTimeout(() => {
-        if (this.undoSnapshot === stored) this.clearUndo();
-      }, UNDO_WINDOW_MS);
-      window.dispatchEvent(new CustomEvent("app-toast", {
-        detail: {
-          title,
-          body: "",
-          actionLabel: "Undo",
-          onAction: () => this.restoreSnapshot(stored)
+      const scheduleExpiry = () => {
+        if (this.undoTimer) clearTimeout(this.undoTimer);
+        this.undoTimer = setTimeout(() => {
+          if (this.undoSnapshot === stored) this.clearUndo();
+        }, UNDO_WINDOW_MS);
+      };
+      scheduleExpiry();
+      dispatchToast({
+        title,
+        body: "",
+        actionLabel: "Undo",
+        onAction: () => this.restoreSnapshot(stored),
+        onPause: () => {
+          if (this.undoSnapshot === stored && this.undoTimer) {
+            clearTimeout(this.undoTimer);
+            this.undoTimer = null;
+          }
+        },
+        onResume: () => {
+          if (this.undoSnapshot === stored) scheduleExpiry();
         }
-      }));
+      });
     },
 
     restoreSnapshot(snapshot?: PomoSnapshot): void {
@@ -522,6 +538,7 @@ export function initPomoStore() {
       this.custom = { ...target.custom };
       this.totalTime = target.totalTime;
       this.timeLeft = target.timeLeft;
+      this.hasStarted = Boolean(target.hasStarted);
       this.selectedTaskId = target.selectedTaskId;
       this.focusTask = target.focusTask;
       this.saveState();
@@ -532,6 +549,7 @@ export function initPomoStore() {
       if (announceUndo) this.lastCompleted = null;
       if (announceUndo && this.started) this.offerUndo("Timer reset");
       this.stopTimer();
+      this.hasStarted = false;
       this.focusTask = undefined;
       this.totalTime = this.phaseTime(this.isBreak, this.isLongBreak);
       this.timeLeft = this.totalTime;
@@ -568,6 +586,7 @@ export function initPomoStore() {
         custom: { ...this.custom },
         totalTime: this.totalTime,
         timeLeft: this.timeLeft,
+        hasStarted: this.hasStarted,
         wasRunning: this.isRunning,
         lastCompleted: this.lastCompleted
       };

@@ -545,20 +545,12 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
             return true;
         },
 
-        // x: the same store call the row's checkbox makes. The row usually folds
-        // into its "Completed" section, so focus follows to the row that took its
-        // place -- or stays on it when it is still visible, while searching
+        // x follows the same completion path as the row's checkbox, including its
+        // focus fallback and completion announcement.
         completeTask(taskId, row) {
-            const todos = this.$store.todos;
-            if (!todos.find(taskId)) return;
-            const at = this.visibleRows().indexOf(row);
-            todos.toggleTodo(taskId);
-            this.$nextTick(() => {
-                if (this.isVisible(row)) { row.focus(); return; }
-                const remaining = this.visibleRows();
-                const target = remaining[Math.min(Math.max(at, 0), remaining.length - 1)];
-                if (target) target.focus();
-            });
+            const task = this.$store.todos.find(taskId);
+            if (!task) return;
+            this.toggleRowDone(task, row);
         },
 
         // e or Enter: the same affordance as the "..." sheet's Edit name, routed
@@ -615,11 +607,24 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
         // one-line announcement; focus follows the row into its new section
         applyPickerMove(clusterId) {
             const taskId = this.pickerTaskId;
-            const row = this.pickerOpener;
             this.closePicker(false);
             if (!taskId) return;
             this.taskMove(taskId, { clusterId });
-            this.$nextTick(() => { if (row && row.isConnected && this.isVisible(row)) row.focus(); });
+            // Moving across sections unmounts the old x-for row and mounts a new
+            // one in the destination section, so look up the rendered row by task id.
+            // If a completed task lands inside a collapsed Completed fold, focus its toggle.
+            this.$nextTick(() => {
+                const moved = Array.from(this.$root.querySelectorAll('.task-item[data-task-id]'))
+                    .find(el => el.getAttribute('data-task-id') === taskId);
+                if (moved && this.isVisible(moved)) {
+                    moved.focus();
+                    return;
+                }
+                const doneId = `done-${clusterId ?? 'inbox'}`;
+                const doneToggle = Array.from(this.$root.querySelectorAll('button[aria-controls]'))
+                    .find(el => el.getAttribute('aria-controls') === doneId);
+                if (doneToggle && this.isVisible(doneToggle)) doneToggle.focus();
+            });
         },
 
         pickerTask(id) {
@@ -684,11 +689,71 @@ const pickerItem = 'w-full flex items-center gap-2.5 px-3 py-2 text-left rounded
 
         // Clear then set on the next tick, so an identical result (say "position 2 of 2"
         // twice in a row) is announced again.
-        announceMoveFor(taskId) {
-            const message = this.moveAnnouncementFor(taskId);
+        announceStatus(message) {
             if (!message) return;
             this.moveAnnouncement = '';
             this.$nextTick(() => { this.moveAnnouncement = message; });
+        },
+
+        announceMoveFor(taskId) {
+            this.announceStatus(this.moveAnnouncementFor(taskId));
+        },
+
+        neighborRow(el) {
+            const row = el instanceof Element ? el.closest('.task-item[data-task-id]') : null;
+            if (!row) return null;
+            const root = row.closest('[x-data="taskManagerPage"]');
+            const rows = Array.from((root ?? document).querySelectorAll('.task-item[data-task-id]'))
+                .filter(node => this.isVisible(node));
+            const index = rows.indexOf(row);
+            if (index === -1) return null;
+            return rows[index + 1] ?? rows[index - 1] ?? null;
+        },
+
+        focusManagerFallback(root) {
+            const workspaceRoot = document.getElementById('workspace-content') ?? document.getElementById('main-content');
+            const scope = root instanceof Element ? root : workspaceRoot;
+            const fallback = scope
+                ? Array.from(scope.querySelectorAll('input:not([disabled]):not([type="hidden"]), button:not([disabled])'))
+                    .find(node => this.isVisible(node))
+                : null;
+            if (fallback instanceof HTMLElement) {
+                fallback.focus();
+                return;
+            }
+            workspaceRoot?.focus();
+        },
+
+        // Complete/reopen a task without dropping focus to body when the row moves between sections
+        toggleRowDone(task, el) {
+            const root = el instanceof Element ? el.closest('[x-data="taskManagerPage"]') : null;
+            const neighbor = this.neighborRow(el);
+            const wasDone = task.completed;
+            const title = task.todo || 'task';
+            this.$store.todos.toggleTodo(task.id);
+            this.announceStatus(`Marked ${title} ${wasDone ? 'not done' : 'done'}.`);
+            this.$nextTick(() => {
+                if (el instanceof HTMLElement && el.isConnected && this.isVisible(el)) return;
+                const active = document.activeElement;
+                if (active && active !== document.body && active !== document.documentElement && active.isConnected) return;
+                const movedRow = document.getElementById(`item-${task.id}`);
+                if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
+                else if (movedRow && this.isVisible(movedRow)) movedRow.focus();
+                else this.focusManagerFallback(root);
+            });
+        },
+
+        // Delete a task and keep keyboard focus on an adjacent row instead of dropping to body
+        deleteRowTask(task, el) {
+            const root = el instanceof Element ? el.closest('[x-data="taskManagerPage"]') : null;
+            const neighbor = this.neighborRow(el);
+            this.$store.todos.deleteTodo(task.id);
+            this.$nextTick(() => {
+                const active = document.activeElement;
+                if (active && active !== document.body && active !== document.documentElement && active.isConnected) return;
+                if (neighbor && neighbor.isConnected && this.isVisible(neighbor)) neighbor.focus();
+                else this.focusManagerFallback(root);
+            });
         }
     });
 

@@ -14,7 +14,6 @@ function makeTodos(order: string[]) {
     getTaskPosition: vi.fn((taskId: string) => items.indexOf(taskId) + 1),
     isFirstTask: vi.fn((taskId: string) => items[0] === taskId),
     isLastTask: vi.fn((taskId: string) => items[items.length - 1] === taskId),
-    deleteTodo: vi.fn(),
   };
 }
 
