@@ -11,8 +11,8 @@ const name = data.recapName;
 
 <div
     x-data="recap"
-    x-on:open-recap.window="open($event.detail.month)"
-    x-on:overlay-opened.window="if (isOpen && $event.detail.name !== 'recap') { $event.detail.opener = returnFocus; close(false); }"
+    x-on:open-recap.window="open($event.detail.month, $event.detail.fallbackFocus, $event.detail.opener)"
+    x-on:overlay-opened.window="if (isOpen && $event.detail.name !== 'recap') { $event.detail.opener = focusTarget(); close(false); }"
     x-on:keydown.window="onKey($event)"
 >
     <div
@@ -312,6 +312,7 @@ const name = data.recapName;
             holding: false,
             timer: null,
             returnFocus: null,
+            fallbackFocus: null,
 
             get slide() {
                 return this.slides[this.index];
@@ -329,7 +330,7 @@ const name = data.recapName;
                 return this.month ? formatMonth(this.month) : '';
             },
 
-            open(month) {
+            open(month, fallbackFocus = null, opener = null) {
                 const todos = this.$store.todos;
                 this.month = month;
                 this.slides = buildSlides(month, {
@@ -347,10 +348,15 @@ const name = data.recapName;
                 this.paused = false;
                 const opened = { name: 'recap' };
                 window.dispatchEvent(new CustomEvent('overlay-opened', { detail: opened }));
-                this.returnFocus = opened.opener || document.activeElement;
+                const activeEl = document.activeElement;
+                const activeOpener = activeEl && activeEl !== document.body && activeEl !== document.documentElement ? activeEl : null;
+                this.returnFocus = opened.opener || opener || activeOpener;
+                this.fallbackFocus = fallbackFocus || null;
                 this.isOpen = true;
                 setScrollLock('recap', true);
-                this.$nextTick(() => this.$refs.story.focus());
+                this.$nextTick(() => {
+                    if (this.isOpen) this.$refs.story.focus();
+                });
 
                 clearInterval(this.timer);
                 let last = Date.now();
@@ -364,11 +370,25 @@ const name = data.recapName;
                 }, 100);
             },
 
+            focusTarget() {
+                const isVisible = el => Boolean(el?.isConnected && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0));
+                const seen = Boolean(this.month && this.$store.settings.recapSeenMonths.includes(this.month));
+                if (seen && this.fallbackFocus?.isConnected) return this.fallbackFocus;
+                if (isVisible(this.returnFocus)) return this.returnFocus;
+                if (isVisible(this.fallbackFocus)) return this.fallbackFocus;
+                return null;
+            },
+
             close(restoreFocus = true) {
                 this.isOpen = false;
                 setScrollLock('recap', false);
                 clearInterval(this.timer);
-                if (restoreFocus) this.returnFocus?.focus?.();
+                const target = restoreFocus ? this.focusTarget() : null;
+                this.returnFocus = null;
+                this.fallbackFocus = null;
+                if (target?.focus) this.$nextTick(() => {
+                    if (!this.isOpen && target.isConnected) target.focus();
+                });
             },
 
             next() {
