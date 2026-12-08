@@ -1,7 +1,11 @@
 import { ALARM_SOUNDS, playAlarmSound, type AlarmSound } from "../lib/sounds";
+import { CONFETTI_TRIGGERS, type Milestone } from "../lib/confetti";
+import { isDateKey, isMonthKey, isTimeValue } from "../lib/dates";
 import { permission, requestPermission } from "../lib/notifications";
 import { loadJson, saveJson } from "../lib/storage";
 import { applyAccentFavicon } from "../lib/favicon";
+
+export { CONFETTI_TRIGGERS, type Milestone };
 
 // Preferences, saved under "settings" in localStorage. The inline script in
 // Layout.astro applies accent, font, and text size before the page paints;
@@ -114,13 +118,11 @@ const ZEN_BACKGROUNDS = [
   { id: "sakura", label: "Sakura", hint: "Cherry blossoms drifting" }
 ] as const;
 
-// When confetti fires in Zen mode: what finishing a task has to wrap up. Smallest first;
-// src/lib/confetti.ts fires for the chosen milestone and every bigger one. Unclustered tasks
-// count as one cluster.
-export const CONFETTI_TRIGGERS = [
-  { id: "task", label: "Every task" },
-  { id: "cluster", label: "Every cluster" },
-  { id: "all", label: "All done" }
+// Buffer multiplied onto task estimates when scheduling blocks (time-blindness cushion)
+export const ESTIMATE_BUFFERS = [
+  { id: 1, label: "1× (exact)" },
+  { id: 1.25, label: "1.25× (+25%)" },
+  { id: 1.5, label: "1.5× (+50%)" }
 ] as const;
 
 // How many months of "seen" monthly stories to remember
@@ -145,7 +147,7 @@ type TextSize = typeof TEXT_SIZES[number]["id"];
 type TimerStyle = typeof TIMER_STYLES[number]["id"];
 type NavLayout = typeof NAV_LAYOUTS[number]["id"];
 type ZenBackground = typeof ZEN_BACKGROUNDS[number]["id"];
-export type Milestone = typeof CONFETTI_TRIGGERS[number]["id"];
+export type EstimateBuffer = typeof ESTIMATE_BUFFERS[number]["id"];
 
 interface Settings {
   name: string;
@@ -154,6 +156,7 @@ interface Settings {
   textSize: TextSize;
   confetti: boolean;
   confettiTrigger: Milestone;
+  estimateBuffer: EstimateBuffer;
   navLayout: NavLayout;
   sidebarCollapsed: boolean; // Sidebar shows icons only
   showQuotes: boolean;
@@ -184,6 +187,7 @@ interface Settings {
   notifyCloseDay: boolean; // Opt-in evening wrap-up nudge
   notifyCloseDayTime: string; // "HH:MM"
   lastClosedDay: string; // YYYY-MM-DD of last completed Close the Day wrap-up
+  lastBackupAt: string; // ISO timestamp of last exported backup
   recapSeenMonths: string[]; // Months ("YYYY-MM") whose monthly story was watched to the end
 }
 
@@ -194,6 +198,7 @@ const DEFAULTS: Settings = {
   textSize: "md",
   confetti: true,
   confettiTrigger: "cluster",
+  estimateBuffer: 1,
   navLayout: "top",
   sidebarCollapsed: false,
   showQuotes: true,
@@ -224,6 +229,7 @@ const DEFAULTS: Settings = {
   notifyCloseDay: false,
   notifyCloseDayTime: "17:30",
   lastClosedDay: "",
+  lastBackupAt: "",
   recapSeenMonths: []
 };
 
@@ -245,16 +251,24 @@ function cleanLayout(saved: unknown): DashboardLayout {
 
 // Valid months, oldest first, the newest ones only. A missing or broken list gives none.
 function cleanMonths(saved: unknown): string[] {
-  const months = (Array.isArray(saved) ? saved : []).filter(month => typeof month === "string" && /^\d{4}-\d{2}$/.test(month));
+  const months = (Array.isArray(saved) ? saved : []).filter((month): month is string => isMonthKey(month));
   return [...new Set<string>(months)].sort().slice(-SEEN_MONTHS_KEPT);
 }
 
 function cleanTime(value: unknown, fallback: string): string {
-  return typeof value === "string" && /^\d{2}:\d{2}$/.test(value) ? value : fallback;
+  return isTimeValue(value) ? value : fallback;
 }
 
 function cleanWeekday(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 6 ? value : fallback;
+}
+
+function cleanBuffer(value: unknown, fallback: EstimateBuffer): EstimateBuffer {
+  return ESTIMATE_BUFFERS.some(option => option.id === value) ? value as EstimateBuffer : fallback;
+}
+
+function cleanTimestamp(value: unknown): string {
+  return typeof value === "string" && value.length > 0 && Number.isFinite(Date.parse(value)) ? value : "";
 }
 
 // Keeps only known values, so an old or edited save can't break the page
@@ -273,6 +287,7 @@ function loadSettings(): Settings {
     textSize: pick(saved.textSize, TEXT_SIZES, DEFAULTS.textSize),
     confetti: flag(saved.confetti, DEFAULTS.confetti),
     confettiTrigger: pick(saved.confettiTrigger, CONFETTI_TRIGGERS, DEFAULTS.confettiTrigger),
+    estimateBuffer: cleanBuffer(saved.estimateBuffer, DEFAULTS.estimateBuffer),
     navLayout: pick(saved.navLayout, NAV_LAYOUTS, DEFAULTS.navLayout),
     sidebarCollapsed: flag(saved.sidebarCollapsed, DEFAULTS.sidebarCollapsed),
     showQuotes: flag(saved.showQuotes, DEFAULTS.showQuotes),
@@ -288,7 +303,7 @@ function loadSettings(): Settings {
     pomoAutoStartFocus: flag(saved.pomoAutoStartFocus, DEFAULTS.pomoAutoStartFocus),
     pomoBreathingStart: flag(saved.pomoBreathingStart, DEFAULTS.pomoBreathingStart),
     alarmSound: pick(saved.alarmSound, ALARM_SOUNDS, DEFAULTS.alarmSound),
-    alarmVolume: typeof saved.alarmVolume === "number" ? Math.min(1, Math.max(0, saved.alarmVolume)) : DEFAULTS.alarmVolume,
+    alarmVolume: typeof saved.alarmVolume === "number" && Number.isFinite(saved.alarmVolume) ? Math.min(1, Math.max(0, saved.alarmVolume)) : DEFAULTS.alarmVolume,
     notifyEnabled: flag(saved.notifyEnabled, DEFAULTS.notifyEnabled),
     notifyTimer: flag(saved.notifyTimer, DEFAULTS.notifyTimer),
     notifyBlocks: flag(saved.notifyBlocks, DEFAULTS.notifyBlocks),
@@ -303,7 +318,8 @@ function loadSettings(): Settings {
     notifyPeopleCheckInTime: cleanTime(saved.notifyPeopleCheckInTime, DEFAULTS.notifyPeopleCheckInTime),
     notifyCloseDay: flag(saved.notifyCloseDay, DEFAULTS.notifyCloseDay),
     notifyCloseDayTime: cleanTime(saved.notifyCloseDayTime, DEFAULTS.notifyCloseDayTime),
-    lastClosedDay: typeof saved.lastClosedDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.lastClosedDay) ? saved.lastClosedDay : DEFAULTS.lastClosedDay,
+    lastClosedDay: isDateKey(saved.lastClosedDay) ? saved.lastClosedDay : DEFAULTS.lastClosedDay,
+    lastBackupAt: cleanTimestamp(saved.lastBackupAt),
     recapSeenMonths: cleanMonths(saved.recapSeenMonths)
   };
 }
@@ -316,6 +332,7 @@ export function initSettingsStore() {
     fonts: FONTS,
     textSizes: TEXT_SIZES,
     confettiTriggers: CONFETTI_TRIGGERS,
+    estimateBuffers: ESTIMATE_BUFFERS,
     navLayouts: NAV_LAYOUTS,
     timerStyles: TIMER_STYLES,
     zenOptions: ZEN_OPTIONS,
@@ -348,14 +365,19 @@ export function initSettingsStore() {
       this.save();
     },
 
+    recordBackup(): void {
+      this.update({ lastBackupAt: new Date().toISOString() });
+    },
+
     reset(): void {
-      // Resets preferences. The name, the reminder switch, last closed day, and watched recaps are kept.
+      // Resets preferences. The name, the reminder switch, last closed day, last backup, and watched recaps are kept.
       this.update({
         ...DEFAULTS,
         dashboardLayout: structuredClone(DEFAULT_DASHBOARD),
         name: this.name,
         notifyEnabled: this.notifyEnabled,
         lastClosedDay: this.lastClosedDay,
+        lastBackupAt: this.lastBackupAt,
         recapSeenMonths: this.recapSeenMonths
       });
     },

@@ -42,6 +42,37 @@ interface PlanInput {
 
 const roundUp = (minutes: number) => Math.ceil(minutes / SLOT_MINUTES) * SLOT_MINUTES;
 
+export interface ScheduledLike {
+  taskId: string;
+  date: string;
+  endTimeMinutes: number;
+  repeat?: { until: string | null };
+}
+
+// Open tasks that have no active block keeping them out of an auto-plan starting on `fromDate`.
+// Shared between todoStore.autoPlan() and AutoPlanPanel's status message so they never drift.
+export function unplannedOpenTasks<T extends PlanTask & { todo: string }>(
+  openTasks: readonly T[],
+  scheduledItems: readonly ScheduledLike[],
+  fromDate: string,
+  today: string,
+  nowMinutes: number
+): T[] {
+  const start = fromDate < today ? today : fromDate;
+  const dueById = new Map(openTasks.map(task => [task.id, task.dueDate]));
+  const planned = new Set(scheduledItems
+    .filter(({ repeat, date, endTimeMinutes, taskId }) => {
+      if (repeat) return !repeat.until || repeat.until >= today;
+      if (date >= start) return true;
+      if (date > today || (date === today && endTimeMinutes > nowMinutes)) return true;
+      const due = dueById.get(taskId);
+      if (due && date < due) return start === today && due > today;
+      return date >= today;
+    })
+    .map(item => item.taskId));
+  return openTasks.filter(task => task.todo.trim() && !planned.has(task.id));
+}
+
 // Availability on a day, merged where windows overlap
 export function windowsOn(availability: AvailabilityWindow[], dateKey: string): Range[] {
   if (!Array.isArray(availability)) return [];

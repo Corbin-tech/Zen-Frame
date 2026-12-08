@@ -13,6 +13,7 @@
 //     undated tasks last — Board's `tasksIn` comparator, verbatim.
 //   - "My order": the store's list order, untouched.
 import { dates } from "./dates";
+import { formatEstimateDuration } from "./estimates";
 import type { ParsedQuickAdd, QuickAddMatch } from "./quickAddParse";
 import type { Todo } from "../stores/todoStore";
 
@@ -69,10 +70,7 @@ export function chipLabelFor(match: QuickAddMatch, todayKey: string): string {
 
 /** An estimate in the estimator's own idiom: "30 min", "1 hr", "1 hr 30 min". */
 export function estimateChipLabel(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const parts = [hours ? `${hours} hr` : "", rest ? `${rest} min` : ""].filter(Boolean);
-  return parts.join(" ") || "0 min";
+  return formatEstimateDuration(minutes) || "0 min";
 }
 
 /** A cluster chip rendered the way the user wrote it: "#CS101". */
@@ -88,6 +86,51 @@ export function resolveClusterByName<C extends { todo: string }>(clusters: reado
   const wanted = name.trim().toLowerCase();
   if (!wanted) return undefined;
   return clusters.find(cluster => cluster.todo.trim().toLowerCase() === wanted);
+}
+
+export interface ResolvedQuickAdd {
+  title: string;
+  parentId: string | null;
+  dueDate: string | null;
+  estimateMinutes: number | null;
+}
+
+/**
+ * Shared task-resolution logic for QuickAdd and QuickTaskInput:
+ * - Resolves the first matching `#cluster` tag unless a cluster was already chosen explicitly.
+ * - Restores every unmatched `#tag` back into the title BEFORE callers check for an empty title,
+ *   so an unresolved tag like `#PR42` is kept as the task title rather than rejected.
+ */
+export function resolveQuickAddTask<C extends { id: string; todo: string }>(
+  parsed: ParsedQuickAdd,
+  clusters: readonly C[],
+  options: {
+    parentId?: string | null;
+    clusterPicked?: boolean;
+    dueDate?: string | null;
+    estimateMinutes?: number | null;
+  } = {}
+): ResolvedQuickAdd {
+  let parentId = options.parentId || null;
+  const restoredTags: string[] = [];
+  let assignedFromTag = false;
+  for (const match of parsed.matches) {
+    if (match.kind !== "cluster") continue;
+    const cluster = resolveClusterByName(clusters, String(match.value));
+    if (cluster && !options.clusterPicked && !parentId && !assignedFromTag) {
+      parentId = cluster.id;
+      assignedFromTag = true;
+    } else if (!cluster) {
+      restoredTags.push(match.raw);
+    }
+  }
+  const title = [parsed.title, ...restoredTags].filter(Boolean).join(" ");
+  return {
+    title,
+    parentId,
+    dueDate: options.dueDate || parsed.dueDate || null,
+    estimateMinutes: options.estimateMinutes ?? parsed.estimateMinutes ?? null
+  };
 }
 
 /**

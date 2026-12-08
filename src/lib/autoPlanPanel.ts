@@ -1,4 +1,5 @@
 import { fromDateKey, minutesNow, toDateKey } from "./dates";
+import { unplannedOpenTasks } from "./autoPlan";
 import type { AutoPlanResult, Planning, ScheduledItem, Todo } from "../stores/todoStore";
 
 interface PlanContext {
@@ -22,14 +23,12 @@ function todayAvailabilityEnded(todos: PlanContext["$store"]["todos"], selectedD
   const availability = todos.planning?.availability;
   const openTasks = todos.openTasks;
   if (!availability?.length || !openTasks?.length) return false;
-  const planned = new Set((todos.scheduledItems ?? [])
-    .filter(({ repeat, date }) => repeat ? !repeat.until || repeat.until >= today : date >= today)
-    .map(item => item.taskId));
-  const hasUnscheduledTask = openTasks.some(task => task.todo.trim() && !planned.has(task.id));
+  const nowMinutes = minutesNow();
+  const hasUnscheduledTask = unplannedOpenTasks(openTasks, todos.scheduledItems ?? [], selectedDate, today, nowMinutes).length > 0;
   if (!hasUnscheduledTask) return false;
   const weekday = fromDateKey(today).getDay();
   const todayWindows = availability.filter(window => window.weekdays.includes(weekday) && window.end > window.start);
-  return todayWindows.length > 0 && todayWindows.every(window => window.end <= minutesNow());
+  return todayWindows.length > 0 && todayWindows.every(window => window.end <= nowMinutes);
 }
 
 export function plan(this: PlanContext, dayCount: number) {

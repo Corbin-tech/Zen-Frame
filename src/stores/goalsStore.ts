@@ -1,6 +1,11 @@
-import { addDays, fromDateKey, toDateKey } from "../lib/dates";
+import { addDays, daysBetween, toDateKey, weekOf } from "../lib/dates";
+import { createId } from "../lib/id";
+import { dispatchToast } from "../lib/notifications";
 import { loadJson, saveJson } from "../lib/storage";
+import { cleanWeeklyIntentions } from "../lib/storedData";
 import { mergeLists } from "../lib/mergeLists";
+
+export { weekOf };
 
 // Goals, weekly check-ins, notes, and wins. Saved in localStorage under "goals", "checkIns", "notes", and "wins".
 
@@ -48,8 +53,11 @@ export const MINDFUL_PROMPTS = [
   "What are you glad you noticed this week?"
 ] as const;
 
+// DST-safe week index from a fixed Monday epoch so rotating prompts never skip or repeat around DST changes
+const PROMPT_EPOCH_MONDAY = "2026-01-05";
+
 export function mindfulPromptForWeek(week: string): string {
-  const days = Math.floor(fromDateKey(week).getTime() / 86_400_000);
+  const days = daysBetween(PROMPT_EPOCH_MONDAY, week);
   const weekIndex = Math.floor(days / 7);
   const index = ((weekIndex % MINDFUL_PROMPTS.length) + MINDFUL_PROMPTS.length) % MINDFUL_PROMPTS.length;
   return MINDFUL_PROMPTS[index];
@@ -82,12 +90,6 @@ export interface Note {
 const PERSISTED_KEYS = ["goals", "checkIns", "notes", "wins"] as const;
 type PersistedKey = typeof PERSISTED_KEYS[number];
 
-// The Monday on or before a day
-export function weekOf(dateKey: string = toDateKey()): string {
-  const weekday = fromDateKey(dateKey).getDay();
-  return addDays(dateKey, -((weekday + 6) % 7));
-}
-
 function hydrateGoal(goal: Partial<Goal> & Pick<Goal, "id" | "title">): Goal {
   return {
     why: "",
@@ -103,21 +105,8 @@ function hydrateGoal(goal: Partial<Goal> & Pick<Goal, "id" | "title">): Goal {
   };
 }
 
-function cleanIntentions(raw: unknown): WeeklyIntention[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((item): item is Partial<WeeklyIntention> => Boolean(item && typeof item === "object"))
-    .slice(0, WEEKLY_INTENTIONS_LIMIT)
-    .map((item, index) => ({
-      id: typeof item.id === "string" && item.id ? item.id : `intention-${index + 1}`,
-      text: typeof item.text === "string" ? item.text : "",
-      goalId: typeof item.goalId === "string" && item.goalId ? item.goalId : null,
-      done: Boolean(item.done)
-    }));
-}
-
 function hydrateCheckIn(checkIn: Partial<CheckIn> & Pick<CheckIn, "week">): CheckIn {
-  const weeklyIntentions = cleanIntentions(checkIn.weeklyIntentions);
+  const weeklyIntentions = cleanWeeklyIntentions(checkIn.weeklyIntentions);
   return {
     energy: 0,
     wins: "",
@@ -174,13 +163,13 @@ export function initGoalsStore() {
       const dirty = merge && base !== undefined && JSON.stringify(this[key]) !== base;
       switch (key) {
         case "goals": {
-          const remote = loadJson<Goal[]>(key, []).map(hydrateGoal);
+          const remote = loadJson<Goal[]>(key, merge ? this.goals : [], []).map(hydrateGoal);
           this.savedJson[key] = JSON.stringify(remote);
           this.goals = mergeLists(dirty ? JSON.parse(base!) : this.goals, this.goals, remote, goal => goal.id);
           break;
         }
         case "checkIns": {
-          const raw = loadJson<Record<string, CheckIn>>(key, {});
+          const raw = loadJson<Record<string, CheckIn>>(key, merge ? this.checkIns : {}, {});
           const remote = Object.fromEntries(
             Object.entries(raw).map(([week, entry]) => [week, hydrateCheckIn({ ...entry, week: entry.week || week })])
           );
@@ -191,13 +180,13 @@ export function initGoalsStore() {
           break;
         }
         case "notes": {
-          const remote = loadJson<Note[]>(key, []);
+          const remote = loadJson<Note[]>(key, merge ? this.notes : [], []);
           this.savedJson[key] = JSON.stringify(remote);
           this.notes = mergeLists(dirty ? JSON.parse(base!) : this.notes, this.notes, remote, note => note.id);
           break;
         }
         case "wins": {
-          const remote = loadJson<Win[]>(key, []);
+          const remote = loadJson<Win[]>(key, merge ? this.wins : [], []);
           this.savedJson[key] = JSON.stringify(remote);
           this.wins = mergeLists(dirty ? JSON.parse(base!) : this.wins, this.wins, remote, win => win.id);
           break;
@@ -216,7 +205,7 @@ export function initGoalsStore() {
     },
 
     addGoal(title: string, fields: Partial<Goal> = {}): string {
-      const id = crypto.randomUUID();
+      const id = createId();
       this.goals = [...this.goals, hydrateGoal({ id, title, ...fields })];
       this.save();
       return id;
@@ -247,7 +236,64 @@ export function initGoalsStore() {
 
     removeGoal(id: string): void {
       this.goals = this.goals.filter(goal => goal.id !== id);
+      let checkInsChanged = false;
+      const nextCheckIns: Record<string, CheckIn> = {};
+      for (const [week, checkIn] of Object.entries(this.checkIns)) {
+        if (checkIn.weeklyIntentions.some(item => item.goalId === id)) {
+          checkInsChanged = true;
+          nextCheckIns[week] = {
+            ...checkIn,
+            weeklyIntentions: checkIn.weeklyIntentions.map(item => item.goalId === id ? { ...item, goalId: null } : item)
+          };
+        } else {
+          nextCheckIns[week] = checkIn;
+        }
+      }
+      if (checkInsChanged) this.checkIns = nextCheckIns;
       this.save();
+    },
+
+    removeGoalWithUndo(id: string): void {
+      const index = this.goals.findIndex(goal => goal.id === id);
+      if (index === -1) return;
+      const removed = this.goals[index];
+      const linkedIntentions: { week: string; intentionId: string }[] = [];
+      for (const [week, checkIn] of Object.entries(this.checkIns)) {
+        for (const item of checkIn.weeklyIntentions) {
+          if (item.goalId === id) linkedIntentions.push({ week, intentionId: item.id });
+        }
+      }
+      this.removeGoal(id);
+      dispatchToast({
+        title: "Goal deleted",
+        body: removed.title,
+        actionLabel: "Undo",
+        onAction: () => {
+          if (!this.goals.some(goal => goal.id === removed.id)) {
+            const next = [...this.goals];
+            next.splice(Math.min(index, next.length), 0, removed);
+            this.goals = next;
+          }
+          if (linkedIntentions.length) {
+            const byWeek = new Map<string, Set<string>>();
+            for (const { week, intentionId } of linkedIntentions) {
+              if (!byWeek.has(week)) byWeek.set(week, new Set());
+              byWeek.get(week)!.add(intentionId);
+            }
+            const nextCheckIns = { ...this.checkIns };
+            for (const [week, ids] of byWeek) {
+              const current = nextCheckIns[week];
+              if (!current) continue;
+              nextCheckIns[week] = {
+                ...current,
+                weeklyIntentions: current.weeklyIntentions.map(item => ids.has(item.id) && !item.goalId ? { ...item, goalId: removed.id } : item)
+              };
+            }
+            this.checkIns = nextCheckIns;
+          }
+          this.save();
+        }
+      });
     },
 
     // Percent complete: from the linked cluster's progress when there is one
@@ -275,7 +321,7 @@ export function initGoalsStore() {
 
     addNote(text: string): void {
       const now = new Date().toISOString();
-      this.notes = [{ id: crypto.randomUUID(), text, pinned: false, createdAt: now, updatedAt: now }, ...this.notes];
+      this.notes = [{ id: createId(), text, pinned: false, createdAt: now, updatedAt: now }, ...this.notes];
       this.save();
     },
 
@@ -289,6 +335,25 @@ export function initGoalsStore() {
       this.save();
     },
 
+    removeNoteWithUndo(id: string): void {
+      const index = this.notes.findIndex(note => note.id === id);
+      if (index === -1) return;
+      const removed = this.notes[index];
+      this.removeNote(id);
+      dispatchToast({
+        title: "Note deleted",
+        body: removed.text.trim().slice(0, 60),
+        actionLabel: "Undo",
+        onAction: () => {
+          if (this.notes.some(note => note.id === removed.id)) return;
+          const next = [...this.notes];
+          next.splice(Math.min(index, next.length), 0, removed);
+          this.notes = next;
+          this.save();
+        }
+      });
+    },
+
     // Pinned first, then newest
     get sortedNotes(): Note[] {
       return [...this.notes].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
@@ -297,7 +362,7 @@ export function initGoalsStore() {
     addWin(text: string, options: { date?: string; goalId?: string | null; goalTitle?: string | null } = {}): string {
       const cleaned = text.trim();
       if (!cleaned) return "";
-      const id = crypto.randomUUID();
+      const id = createId();
       const win: Win = {
         id,
         date: options.date ?? toDateKey(),
@@ -314,6 +379,25 @@ export function initGoalsStore() {
     removeWin(id: string): void {
       this.wins = this.wins.filter(win => win.id !== id);
       this.save();
+    },
+
+    removeWinWithUndo(id: string): void {
+      const index = this.wins.findIndex(win => win.id === id);
+      if (index === -1) return;
+      const removed = this.wins[index];
+      this.removeWin(id);
+      dispatchToast({
+        title: "Win removed",
+        body: removed.text.slice(0, 60),
+        actionLabel: "Undo",
+        onAction: () => {
+          if (this.wins.some(win => win.id === removed.id)) return;
+          const next = [...this.wins];
+          next.splice(Math.min(index, next.length), 0, removed);
+          this.wins = next;
+          this.save();
+        }
+      });
     },
 
     winsInWeek(weekStart: string): Win[] {

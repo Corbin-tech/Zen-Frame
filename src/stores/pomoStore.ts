@@ -1,4 +1,5 @@
 import { formatTime, minutesNow } from "../lib/dates";
+import { hasOpenDialog, isElementVisible, isTypingTarget } from "../lib/dom";
 import { loadJson, saveJson, loadSessionJson, saveSessionJson, removeSession } from "../lib/storage";
 import { dispatchToast, UNDO_TOAST_MS } from "../lib/notifications";
 
@@ -55,6 +56,7 @@ interface RunningTimer {
   isBreak: boolean;
   isLongBreak?: boolean;
   endsAt: number;
+  totalTime?: number;
   focusTask?: FocusTask | null;
 }
 
@@ -91,6 +93,7 @@ interface PomoSnapshot {
   hasStarted?: boolean;
   wasRunning: boolean;
   lastCompleted?: CompletedPhase | null;
+  loggedCompletedAt?: string;
 }
 
 function isValidPreset(value: unknown): value is PomoPreset {
@@ -132,7 +135,20 @@ function loadRunningTimer(): RunningTimer | null {
   if (isValidPreset(timer.preset)
     && typeof timer.isBreak === "boolean" && typeof timer.endsAt === "number"
     && Number.isFinite(new Date(timer.endsAt).getTime()) && timer.endsAt > 0) {
-    return { ...timer, focusTask: cleanFocusTask(timer.focusTask) };
+    const validTotal = typeof timer.totalTime === "number"
+      && Number.isFinite(timer.totalTime)
+      && timer.totalTime >= MIN_MINUTES * 60
+      && timer.totalTime <= MAX_WORK_MINUTES * 60
+      ? Math.round(timer.totalTime)
+      : undefined;
+    return {
+      preset: timer.preset,
+      isBreak: timer.isBreak,
+      isLongBreak: Boolean(timer.isLongBreak),
+      endsAt: timer.endsAt,
+      ...(validTotal !== undefined ? { totalTime: validTotal } : {}),
+      focusTask: cleanFocusTask(timer.focusTask)
+    };
   }
   return null;
 }
@@ -183,6 +199,11 @@ export function initPomoStore() {
       window.addEventListener("storage", event => {
         if (event.storageArea !== localStorage) return;
         if (event.key === null || event.key === "pomoSessions") this.loadSessions();
+        if ((event.key === null || event.key === "pomoState") && !this.isRunning && !this.started && !this.isBreathing) {
+          this.loadState();
+          this.totalTime = this.phaseTime(this.isBreak, this.isLongBreak);
+          this.timeLeft = this.totalTime;
+        }
       });
       const running = loadRunningTimer();
       if (running) {
@@ -191,7 +212,7 @@ export function initPomoStore() {
         this.isLongBreak = Boolean(running.isBreak && running.isLongBreak);
         this.focusTask = running.focusTask;
       }
-      this.totalTime = this.phaseTime(this.isBreak);
+      this.totalTime = running?.totalTime ?? this.phaseTime(this.isBreak);
       this.timeLeft = this.totalTime;
       if (running) {
         if (running.endsAt <= Date.now()) this.completeTimer(running.endsAt, false);
@@ -209,10 +230,9 @@ export function initPomoStore() {
       // on a control, holding a modifier, or a dialog is open
       document.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.code !== "Space" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-        const target = e.target as Element | null;
-        if (target?.closest("input, textarea, select, button, [role='button'], [contenteditable], [role='dialog']")) return;
-        if (Array.from(document.querySelectorAll("[role='dialog']")).some(dialog => dialog.checkVisibility())) return;
-        const timer = Array.from(document.querySelectorAll<HTMLElement>("[data-pomo-timer]")).find(el => el.checkVisibility());
+        if (isTypingTarget(e.target, "input, textarea, select, button, [role='button'], [contenteditable], [role='dialog']")) return;
+        if (hasOpenDialog()) return;
+        const timer = Array.from(document.querySelectorAll<HTMLElement>("[data-pomo-timer]")).find(el => isElementVisible(el));
         if (!timer) return;
         const inNextStep = timer.dataset.pomoTimer === "zenmode";
         const todos = todosApi();
@@ -230,6 +250,14 @@ export function initPomoStore() {
 
     get started(): boolean {
       return this.hasStarted || this.timeLeft < this.totalTime;
+    },
+
+    get elapsedSeconds(): number {
+      return Math.max(0, this.totalTime - this.timeLeft);
+    },
+
+    get elapsedMinutes(): number {
+      return Math.round(this.elapsedSeconds / 60);
     },
 
     get status(): PomoStatus {
@@ -379,6 +407,77 @@ export function initPomoStore() {
       this.finishBreathing();
     },
 
+    clearRunTimers(): void {
+      if (this.timer !== null) {
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+      if (this.deadlineTimer !== null) {
+        clearTimeout(this.deadlineTimer);
+        this.deadlineTimer = null;
+      }
+    },
+
+    captureSnapshot(extra?: Partial<PomoSnapshot>): PomoSnapshot {
+      return {
+        selectedTaskId: this.selectedTaskId,
+        focusTask: this.focusTask,
+        preset: this.preset,
+        isBreak: this.isBreak,
+        cycle: this.cycle,
+        isLongBreak: this.isLongBreak,
+        custom: { ...this.custom },
+        totalTime: this.totalTime,
+        timeLeft: this.timeLeft,
+        hasStarted: this.hasStarted,
+        wasRunning: this.isRunning,
+        lastCompleted: this.lastCompleted,
+        ...extra
+      };
+    },
+
+    applySnapshot(snapshot: PomoSnapshot, keepLastCompleted = false): void {
+      this.preset = snapshot.preset;
+      this.isBreak = snapshot.isBreak;
+      this.cycle = snapshot.cycle;
+      this.isLongBreak = snapshot.isLongBreak;
+      this.custom = { ...snapshot.custom };
+      this.totalTime = snapshot.totalTime;
+      this.timeLeft = snapshot.timeLeft;
+      this.hasStarted = Boolean(snapshot.hasStarted);
+      this.selectedTaskId = snapshot.selectedTaskId;
+      this.focusTask = snapshot.focusTask;
+      this.lastCompleted = keepLastCompleted ? (snapshot.lastCompleted ?? null) : null;
+      if (snapshot.loggedCompletedAt) {
+        this.loadSessions();
+        const next = this.sessions.filter(session => session?.completedAt !== snapshot.loggedCompletedAt);
+        if (next.length !== this.sessions.length) {
+          this.sessions = next;
+          saveJson("pomoSessions", this.sessions);
+        }
+      }
+      this.saveState();
+    },
+
+    recordFocusSession(completedAt: string, minutes: number): void {
+      this.loadSessions();
+      if (this.sessions.some(session => session?.completedAt === completedAt)) return;
+      const task = this.focusTask === undefined ? this.activeTask : this.focusTask;
+      const todos = todosApi();
+      const session: FocusSession = {
+        completedAt,
+        minutes,
+        ...(task ? {
+          taskId: task.id,
+          taskTitle: task.todo,
+          clusterId: task.parentId ?? null,
+          clusterName: this.focusTask?.clusterName ?? todos?.clusterName?.(task.parentId ?? null) ?? ""
+        } : {})
+      };
+      this.sessions = [...this.sessions, session].slice(-500);
+      saveJson("pomoSessions", this.sessions);
+    },
+
     cancelBreathing(): void {
       if (!this.isBreathing) return;
       this.clearBreathingTimer();
@@ -388,19 +487,8 @@ export function initPomoStore() {
       this.breathingRestore = null;
       this.breathingUndoTitle = null;
       if (restore) {
-        this.preset = restore.preset;
-        this.isBreak = restore.isBreak;
-        this.cycle = restore.cycle;
-        this.isLongBreak = restore.isLongBreak;
-        this.custom = { ...restore.custom };
-        this.totalTime = restore.totalTime;
-        this.timeLeft = restore.timeLeft;
-        this.hasStarted = Boolean(restore.hasStarted);
-        this.selectedTaskId = restore.selectedTaskId;
-        this.focusTask = restore.focusTask;
         // startFocus cleared the completion banner; a cancelled breathing start must not lose it
-        this.lastCompleted = restore.lastCompleted ?? null;
-        this.saveState();
+        this.applySnapshot(restore, true);
         if (restore.wasRunning) this.startTimer({ skipBreathing: true });
       } else if (!this.started) {
         this.focusTask = undefined;
@@ -424,20 +512,20 @@ export function initPomoStore() {
       }
 
       const endsAt = Date.now() + this.timeLeft * 1000;
-      saveRunningTimer({ endsAt, preset: this.preset, isBreak: this.isBreak, isLongBreak: this.isLongBreak, focusTask: this.focusTask });
+      saveRunningTimer({
+        endsAt,
+        totalTime: this.totalTime,
+        preset: this.preset,
+        isBreak: this.isBreak,
+        isLongBreak: this.isLongBreak,
+        focusTask: this.focusTask
+      });
       this.runTimer(endsAt);
     },
 
     runTimer(endsAt: number): void {
       // Keep the same deadline across reloads and throttled background ticks.
-      if (this.timer !== null) {
-        clearInterval(this.timer);
-        this.timer = null;
-      }
-      if (this.deadlineTimer !== null) {
-        clearTimeout(this.deadlineTimer);
-        this.deadlineTimer = null;
-      }
+      this.clearRunTimers();
       const tick = () => {
         const remaining = Math.ceil((endsAt - Date.now()) / 1000);
         this.timeLeft = Math.max(0, Math.min(this.totalTime, remaining));
@@ -459,14 +547,7 @@ export function initPomoStore() {
       this.breathingUndoTitle = null;
       this.isRunning = false;
       this.endsAt = null;
-      if (this.timer !== null) {
-        clearInterval(this.timer);
-        this.timer = null;
-      }
-      if (this.deadlineTimer !== null) {
-        clearTimeout(this.deadlineTimer);
-        this.deadlineTimer = null;
-      }
+      this.clearRunTimers();
       saveRunningTimer(null);
     },
 
@@ -483,20 +564,7 @@ export function initPomoStore() {
     },
 
     offerUndo(title: string, saved?: PomoSnapshot): void {
-      const snapshot: PomoSnapshot = saved ?? {
-        selectedTaskId: this.selectedTaskId,
-        focusTask: this.focusTask,
-        preset: this.preset,
-        isBreak: this.isBreak,
-        cycle: this.cycle,
-        isLongBreak: this.isLongBreak,
-        custom: { ...this.custom },
-        totalTime: this.totalTime,
-        timeLeft: this.timeLeft,
-        hasStarted: this.hasStarted,
-        wasRunning: this.isRunning,
-        lastCompleted: this.lastCompleted
-      };
+      const snapshot: PomoSnapshot = saved ?? this.captureSnapshot();
       this.clearUndo();
       this.undoSnapshot = snapshot;
       // Read it back: in an Alpine store this is a reactive proxy, which never equals the raw object.
@@ -529,19 +597,8 @@ export function initPomoStore() {
       const target = snapshot ?? this.undoSnapshot;
       if (!target || this.undoSnapshot !== target) return;
       this.clearUndo();
-      this.lastCompleted = null;
       this.stopTimer();
-      this.preset = target.preset;
-      this.isBreak = target.isBreak;
-      this.cycle = target.cycle;
-      this.isLongBreak = target.isLongBreak;
-      this.custom = { ...target.custom };
-      this.totalTime = target.totalTime;
-      this.timeLeft = target.timeLeft;
-      this.hasStarted = Boolean(target.hasStarted);
-      this.selectedTaskId = target.selectedTaskId;
-      this.focusTask = target.focusTask;
-      this.saveState();
+      this.applySnapshot(target, false);
       if (target.wasRunning) this.startTimer({ skipBreathing: true });
     },
 
@@ -576,20 +633,7 @@ export function initPomoStore() {
         }
         return;
       }
-      const before: PomoSnapshot = {
-        selectedTaskId: this.selectedTaskId,
-        focusTask: this.focusTask,
-        preset: this.preset,
-        isBreak: this.isBreak,
-        cycle: this.cycle,
-        isLongBreak: this.isLongBreak,
-        custom: { ...this.custom },
-        totalTime: this.totalTime,
-        timeLeft: this.timeLeft,
-        hasStarted: this.hasStarted,
-        wasRunning: this.isRunning,
-        lastCompleted: this.lastCompleted
-      };
+      const before = this.captureSnapshot();
       const switchingTask = !this.isBreak && taskId !== undefined && this.focusTask !== undefined
         && taskId !== (this.focusTask?.id ?? "");
       const hadProgress = this.started;
@@ -619,28 +663,11 @@ export function initPomoStore() {
 
     completeTimer(endsAt: number = Date.now(), alert = true): void {
       this.clearUndo();
-      if (alert) this.playAlarm();
       const finishedWasBreak = this.isBreak;
       const finishedMinutes = Math.round(this.totalTime / 60);
       if (!finishedWasBreak) {
         const completedAt = new Date(endsAt).toISOString();
-        this.loadSessions();
-        if (!this.sessions.some((session) => session?.completedAt === completedAt)) {
-          const task = this.focusTask === undefined ? this.activeTask : this.focusTask;
-          const todos = todosApi();
-          const session: FocusSession = {
-            completedAt,
-            minutes: this.totalTime / 60,
-            ...(task ? {
-              taskId: task.id,
-              taskTitle: task.todo,
-              clusterId: task.parentId ?? null,
-              clusterName: this.focusTask?.clusterName ?? todos?.clusterName?.(task.parentId ?? null) ?? ""
-            } : {})
-          };
-          this.sessions = [...this.sessions, session].slice(-500);
-          saveJson("pomoSessions", this.sessions);
-        }
+        this.recordFocusSession(completedAt, this.totalTime / 60);
         const nextCycle = this.cycle + 1;
         if (nextCycle >= CYCLE_LENGTH) {
           this.cycle = 0;
@@ -652,11 +679,14 @@ export function initPomoStore() {
       } else {
         this.isLongBreak = false;
       }
-      // Switch between focus and break
+      // Advance phase and reset BEFORE playing audio/notifications so any alarm error
+      // cannot leave a running timer stuck at 00:00 or prevent logging the session.
       this.isBreak = !this.isBreak;
       this.resetTimer();
 
-      const settings = window.Alpine.store("settings") as {
+      if (alert) this.playAlarm(finishedWasBreak);
+
+      const settings = window.Alpine?.store?.("settings") as {
         pomoAutoStartBreak?: boolean;
         pomoAutoStartFocus?: boolean;
       } | undefined;
@@ -669,6 +699,65 @@ export function initPomoStore() {
       } else if (alert) {
         this.lastCompleted = { wasBreak: finishedWasBreak, minutes: finishedMinutes };
       }
+    },
+
+    // Add more time to the current focus session, or keep focusing for a quick bonus block
+    // right after a focus session finishes.
+    extendFocus(minutes = 5): void {
+      const requested = Math.max(MIN_MINUTES, Math.round(minutes)) * 60;
+      if (!this.isBreak && (this.isRunning || this.started)) {
+        const add = Math.min(requested, Math.max(0, MAX_WORK_MINUTES * 60 - this.totalTime));
+        if (add <= 0) return;
+        this.totalTime += add;
+        if (this.isRunning && this.endsAt !== null) {
+          const nextEndsAt = this.endsAt + add * 1000;
+          saveRunningTimer({
+            endsAt: nextEndsAt,
+            totalTime: this.totalTime,
+            preset: this.preset,
+            isBreak: this.isBreak,
+            isLongBreak: this.isLongBreak,
+            focusTask: this.focusTask
+          });
+          this.runTimer(nextEndsAt);
+        } else {
+          this.timeLeft += add;
+        }
+        return;
+      }
+      if (this.lastCompleted && !this.lastCompleted.wasBreak && this.isBreak && !this.isRunning) {
+        const bonus = Math.min(requested, MAX_WORK_MINUTES * 60);
+        this.lastCompleted = null;
+        this.isBreak = false;
+        this.isLongBreak = false;
+        this.hasStarted = false;
+        this.focusTask = undefined;
+        this.totalTime = bonus;
+        this.timeLeft = bonus;
+        this.saveState();
+        this.startTimer({ skipBreathing: true });
+      }
+    },
+
+    // End a focus block early, optionally logging the elapsed minutes (when >= 1 min) before switching to break.
+    finishEarly(logElapsed = false): void {
+      if (this.isBreak || !this.started) {
+        this.skipPhase();
+        return;
+      }
+      this.lastCompleted = null;
+      const elapsed = this.elapsedSeconds;
+      const shouldLog = logElapsed && elapsed >= 60;
+      const loggedMinutes = shouldLog ? Math.max(1, Math.round(elapsed / 60)) : 0;
+      const completedAt = shouldLog ? new Date().toISOString() : undefined;
+      const snapshot = this.captureSnapshot(completedAt ? { loggedCompletedAt: completedAt } : undefined);
+      if (completedAt) {
+        this.recordFocusSession(completedAt, loggedMinutes);
+      }
+      this.offerUndo(shouldLog ? `Logged ${loggedMinutes} min` : "Focus ended early", snapshot);
+      this.isBreak = true;
+      this.isLongBreak = false;
+      this.resetTimer();
     },
 
     toggleBreak(announceUndo = true): void {
@@ -697,15 +786,22 @@ export function initPomoStore() {
       this.resetTimer();
     },
 
-    setCustomDuration(field: "work" | "break", minutes: number, announceUndo = true): void {
+    setCustomDuration(field: "work" | "break" | "longBreak", minutes: number, announceUndo = true): void {
       const max = field === "work" ? MAX_WORK_MINUTES : MAX_BREAK_MINUTES;
       const next = clampMinutes(minutes, this.custom[field], max);
       if (next === this.custom[field]) return;
-      const affectsActive = this.preset === "custom" && ((field === "work" && !this.isBreak) || (field === "break" && this.isBreak));
+      const affectsActive = this.preset === "custom" && (
+        (field === "work" && !this.isBreak)
+        || (field === "break" && this.isBreak && !this.isLongBreak)
+        || (field === "longBreak" && this.isBreak && this.isLongBreak)
+      );
       if (affectsActive && announceUndo && this.started) this.offerUndo("Custom length changed");
       const updated: CustomDurations = { ...this.custom, [field]: next };
       if (field === "break") {
-        updated.longBreak = Math.min(MAX_BREAK_MINUTES, Math.max(next, next * 3));
+        const previousAutoLong = Math.min(MAX_BREAK_MINUTES, Math.max(this.custom.break, this.custom.break * 3));
+        if (this.custom.longBreak === previousAutoLong || this.custom.longBreak < next) {
+          updated.longBreak = Math.min(MAX_BREAK_MINUTES, Math.max(next, next * 3));
+        }
       }
       this.custom = updated;
       if (affectsActive) {
@@ -716,17 +812,22 @@ export function initPomoStore() {
       }
     },
 
-    stepCustom(field: "work" | "break", delta: number): void {
+    stepCustom(field: "work" | "break" | "longBreak", delta: number): void {
       this.setCustomDuration(field, this.custom[field] + delta);
     },
 
-    playAlarm(): void {
-      // The sound and volume chosen in Settings
-      const settings = window.Alpine.store("settings") as { playAlarm?: () => void } | undefined;
-      settings?.playAlarm?.();
+    playAlarm(wasBreak?: boolean): void {
+      const finishedBreak = wasBreak ?? this.isBreak;
+      try {
+        // The sound and volume chosen in Settings
+        const settings = window.Alpine?.store?.("settings") as { playAlarm?: () => void } | undefined;
+        settings?.playAlarm?.();
 
-      // Shown only if timer alerts are on in Settings
-      window.notify?.("timer", "Timer complete", `Your ${this.isBreak ? "break" : "focus"} session is complete.`);
+        // Shown only if timer alerts are on in Settings
+        window.notify?.("timer", "Timer complete", `Your ${finishedBreak ? "break" : "focus"} session is complete.`);
+      } catch (error) {
+        console.error("Could not play timer alarm:", error);
+      }
     },
 
     saveState(): void {

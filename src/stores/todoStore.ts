@@ -1,8 +1,10 @@
 import { toDateKey, fromDateKey, addDays, minutesNow } from "../lib/dates";
-import { planTasks, type AvailabilityWindow } from "../lib/autoPlan";
+import { planTasks, unplannedOpenTasks, type AvailabilityWindow } from "../lib/autoPlan";
+import { createId } from "../lib/id";
 import { loadJson, saveJson } from "../lib/storage";
+import { sanitizeTodoHierarchy } from "../lib/storedData";
 import { dispatchToast } from "../lib/notifications";
-import type { Milestone } from "./settingsStore";
+import type { Milestone } from "../lib/confetti";
 import { blockMinutes, cleanMinutes } from "../lib/estimates";
 import { mergeLists } from "../lib/mergeLists";
 
@@ -102,7 +104,7 @@ function persistedIdentity(entry: string | { id: string } | CompletionRecord): s
 // The last four extend the set so up to 12 clusters each get their own color.
 const CLUSTER_COLORS = ["teal", "indigo", "amber", "sky", "rose", "violet", "emerald", "orange", "pink", "lime", "cyan", "fuchsia"];
 
-function createTodosStore() {
+export function initTodoStore() {
   return {
     items: [] as Todo[],
     skippedClusters: [] as string[],
@@ -176,16 +178,24 @@ function createTodosStore() {
         return dirty ? mergeLists<T>(JSON.parse(base!), local as T[], remote, persistedIdentity) : remote;
       };
       switch (key) {
-        case "todos": this.items = load(loadJson<Todo[]>(key, [])); break;
-        case "skippedClusters": this.skippedClusters = load(loadJson<string[]>(key, [])); break;
-        case "scheduledItems": this.scheduledItems = load(loadJson<ScheduledItem[]>(key, [])); break;
+        case "todos":
+          this.items = sanitizeTodoHierarchy(load(loadJson<Todo[]>(key, merge ? this.items : [], [])));
+          break;
+        case "skippedClusters":
+          this.skippedClusters = load(loadJson<string[]>(key, merge ? this.skippedClusters : [], []));
+          break;
+        case "scheduledItems":
+          this.scheduledItems = load(loadJson<ScheduledItem[]>(key, merge ? this.scheduledItems : [], []));
+          break;
         case "planning": {
-          const remote = { ...DEFAULT_PLANNING, ...loadJson<Partial<Planning>>(key, {}) };
+          const remote = { ...DEFAULT_PLANNING, ...loadJson<Partial<Planning>>(key, merge ? this.planning : {}, {}) };
           this.savedJson[key] = JSON.stringify(remote);
           if (!dirty) this.planning = remote;
           break;
         }
-        case "history": this.history = load(loadJson<CompletionRecord[]>(key, [])); break;
+        case "history":
+          this.history = load(loadJson<CompletionRecord[]>(key, merge ? this.history : [], []));
+          break;
       }
       if (dirty) this.saveTodos();
     },
@@ -280,7 +290,11 @@ function createTodosStore() {
     },
 
     addTodo(todoText: string, fields: Partial<Todo> = {}): string {
-      const id = crypto.randomUUID();
+      const id = createId();
+      const nextFields: Partial<Todo> = { ...fields };
+      if (nextFields.estimateMinutes !== undefined) {
+        nextFields.estimateMinutes = cleanMinutes(nextFields.estimateMinutes);
+      }
       this.items = [...this.items, {
         id,
         todo: todoText,
@@ -290,7 +304,7 @@ function createTodosStore() {
         parentId: null,
         dueDate: null,
         createdAt: new Date().toISOString(),
-        ...fields
+        ...nextFields
       }];
       this.saveTodos();
       return id;
@@ -481,6 +495,8 @@ function createTodosStore() {
     setBlockDone(item: ScheduledItem, dateKey: string, done: boolean): void {
       if (this.isBlockDone(item, dateKey) === done) return;
       if (!item.repeat) {
+        const task = this.find(item.taskId);
+        if (!task || task.isCluster) return;
         this.toggleTodo(item.taskId);
         return;
       }
@@ -511,10 +527,14 @@ function createTodosStore() {
     // entries at lower indexes restored first so every original index still lines up.
     // Persists through the store's usual save path, like every other mutation.
     restoreRemoval(snapshot: RemovalSnapshot): void {
-      const putBack = <Entry>(list: Entry[], removed: RemovedEntry<Entry>[]): Entry[] => {
+      const putBack = <Entry extends string | { id: string }>(list: Entry[], removed: RemovedEntry<Entry>[]): Entry[] => {
         if (!removed.length) return list;
+        const present = new Set(list.map(persistedIdentity));
         const restored = [...list];
         for (const { entry, index } of [...removed].sort((a, b) => a.index - b.index)) {
+          const id = persistedIdentity(entry);
+          if (present.has(id)) continue;
+          present.add(id);
           restored.splice(Math.min(index, restored.length), 0, entry);
         }
         return restored;
@@ -610,23 +630,21 @@ function createTodosStore() {
       this.scheduledItems = this.scheduledItems.filter(entry => !ids.has(entry.taskId));
       this.skippedClusters = this.skippedClusters.filter(clusterId => !ids.has(clusterId));
       this.saveTodos();
-      (window.Alpine.store("goals") as { unlinkClusters?: (progress: Map<string, { done: number; total: number }>) => void } | undefined)?.unlinkClusters?.(progress);
+      (window.Alpine?.store?.("goals") as { unlinkClusters?: (progress: Map<string, { done: number; total: number }>) => void } | undefined)?.unlinkClusters?.(progress);
     },
 
     toggleTodo(id: string, completionTime?: string): void {
       const todo = this.find(id);
-      if (!todo) return;
+      if (!todo || todo.isCluster) return;
 
       const now = new Date().toISOString();
       const completedAt = completionTime ?? now;
-      if (!todo.isCluster) {
-        if (todo.completed) {
-          this.history = this.history.filter(record => !(!record.blockId && record.taskId === id && record.at === todo.completedAt));
-        } else {
-          const history = [...this.history, this.completionRecord(todo, completedAt)];
-          if (completionTime) history.sort((a, b) => a.at.localeCompare(b.at));
-          this.history = history.slice(-HISTORY_LIMIT);
-        }
+      if (todo.completed) {
+        this.history = this.history.filter(record => !(!record.blockId && record.taskId === id && record.at === todo.completedAt));
+      } else {
+        const history = [...this.history, this.completionRecord(todo, completedAt)];
+        if (completionTime) history.sort((a, b) => a.at.localeCompare(b.at));
+        this.history = history.slice(-HISTORY_LIMIT);
       }
       todo.completed = !todo.completed;
       todo.completedAt = todo.completed ? completedAt : undefined;
@@ -738,7 +756,7 @@ function createTodosStore() {
       return this.items.filter(item =>
         !item.isCluster
         && (item.parentId ?? null) === parentId
-        && (!sameCompletion || item.completed === task.completed)
+        && (!sameCompletion || Boolean(item.completed) === Boolean(task.completed))
       );
     },
 
@@ -821,15 +839,17 @@ function createTodosStore() {
       this.saveTodos();
     },
 
-    // Zen mode: hide a cluster's tasks until every other cluster has been skipped too
+    // Zen mode: hide a cluster's tasks until no other visible open tasks remain (including Inbox tasks)
     skipCluster(clusterId: string): void {
+      const openTasks = this.openTasks;
       const openClusterIds = new Set<string>(
-        this.items.flatMap(item => !item.isCluster && !item.completed && item.parentId ? [item.parentId] : [])
+        openTasks.flatMap(item => item.parentId ? [item.parentId] : [])
       );
 
       let skipped = this.skippedClusters.filter(id => openClusterIds.has(id) && id !== clusterId);
       skipped.push(clusterId);
-      if ([...openClusterIds].every(id => skipped.includes(id))) {
+      const hasVisibleRemaining = openTasks.some(task => !task.parentId || !skipped.includes(task.parentId));
+      if (!hasVisibleRemaining) {
         skipped = [clusterId];
       }
 
@@ -880,34 +900,26 @@ function createTodosStore() {
       const start = fromDate < today ? today : fromDate;
       const days = Array.from({ length: dayCount }, (_, i) => addDays(start, i));
       const nowMinutes = minutesNow();
-      const openTasks = this.openTasks;
-      const dueById = new Map(openTasks.map(task => [task.id, task.dueDate]));
-      const planned = new Set(this.scheduledItems
-        .filter(({ repeat, date, endTimeMinutes, taskId }) => {
-          if (repeat) return !repeat.until || repeat.until >= today;
-          if (date >= start) return true;
-          if (date > today || (date === today && endTimeMinutes > nowMinutes)) return true;
-          const due = dueById.get(taskId);
-          if (due && date < due) return start === today && due > today;
-          return date >= today;
-        })
-        .map(item => item.taskId));
-      const tasks = openTasks.filter(task => task.todo.trim() && !planned.has(task.id));
+      const tasks = unplannedOpenTasks(this.openTasks, this.scheduledItems, fromDate, today, nowMinutes);
+      const settings = window.Alpine?.store?.("settings") as { estimateBuffer?: number } | undefined;
+      const buffer = typeof settings?.estimateBuffer === "number" && Number.isFinite(settings.estimateBuffer) && settings.estimateBuffer > 0
+        ? settings.estimateBuffer
+        : 1;
 
       const blocks = planTasks({
         tasks,
         days,
         availability: this.planning.availability,
         busyOn: day => this.scheduledItemsOn(day).map(item => ({ start: item.startTimeMinutes, end: item.endTimeMinutes })),
-        earliestOn: day => day === today ? minutesNow() : 0,
+        earliestOn: day => day === today ? nowMinutes : 0,
         duration: this.planning.duration,
-        // Estimated tasks get a block that fits the estimate; the rest keep the planning default
-        durationOf: task => task.estimateMinutes ? blockMinutes(task.estimateMinutes) : this.planning.duration,
+        // Estimated tasks get a block that fits estimate × buffer; the rest keep the planning default
+        durationOf: task => task.estimateMinutes ? blockMinutes(task.estimateMinutes, buffer) : this.planning.duration,
         gap: this.planning.gap
       });
 
       const created = blocks.map(block => ({
-        id: crypto.randomUUID(),
+        id: createId(),
         taskId: block.taskId,
         date: block.date,
         startTimeMinutes: block.start,
@@ -929,11 +941,11 @@ function createTodosStore() {
     },
 
     // Takes a plan back out: its blocks go, and replaced blocks and old due dates come back.
-    // A task whose planned block was moved, resized or removed since keeps what the user chose.
+    // A task whose planned block was moved, resized, converted to repeating, or removed keeps what the user chose.
     // Returns the number of blocks removed.
     undoAutoPlan(plan: AutoPlanResult): number {
       const untouched = new Set(plan.blocks
-        .filter(block => this.scheduledItems.some(item => item.id === block.id && item.date === block.date
+        .filter(block => this.scheduledItems.some(item => item.id === block.id && !item.repeat && item.date === block.date
           && item.startTimeMinutes === block.startTimeMinutes && item.endTimeMinutes === block.endTimeMinutes))
         .map(block => block.taskId));
       const planIds = new Set(plan.blocks.filter(block => untouched.has(block.taskId)).map(block => block.id));
@@ -962,10 +974,30 @@ function createTodosStore() {
 
     removeScheduledItem(id: string): void {
       this.removeScheduledItems([id]);
+    },
+
+    removeScheduledItemWithUndo(id: string): void {
+      const index = this.scheduledItems.findIndex(item => item.id === id);
+      if (index === -1) return;
+      const removed = this.scheduledItems[index];
+      const title = this.find(removed.taskId)?.todo ?? "";
+      this.removeScheduledItem(id);
+      dispatchToast({
+        title: "Block removed",
+        body: title,
+        actionLabel: "Undo",
+        onAction: () => {
+          if (this.scheduledItems.some(item => item.id === removed.id)) return;
+          const next = [...this.scheduledItems];
+          next.splice(Math.min(index, next.length), 0, removed);
+          this.scheduledItems = next;
+          this.saveTodos();
+        }
+      });
     }
   };
 }
 
 export function initStores(): void {
-  window.Alpine.store("todos", createTodosStore());
+  window.Alpine.store("todos", initTodoStore());
 }

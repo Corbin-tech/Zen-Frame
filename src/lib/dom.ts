@@ -4,7 +4,7 @@
 const TYPING_SELECTOR = 'input, textarea, select, [contenteditable], [contenteditable="true"]';
 
 export function isElementVisible(el: Element | null | undefined): boolean {
-  if (!el || !el.isConnected) return false;
+  if (!el || el.isConnected === false) return false;
   if (typeof (el as Element & { checkVisibility?: () => boolean }).checkVisibility === "function") {
     return (el as Element & { checkVisibility: () => boolean }).checkVisibility();
   }
@@ -23,12 +23,13 @@ export function isFocusableActiveElement(el: Element | null | undefined): el is 
 
 export function hasOpenDialog(): boolean {
   if (typeof document === "undefined") return false;
-  return Array.from(document.querySelectorAll('[role="dialog"]')).some((dialog) => isElementVisible(dialog));
+  return Array.from(document.querySelectorAll("[role='dialog']")).some((dialog) => isElementVisible(dialog));
 }
 
-export function isTypingTarget(target: EventTarget | null | undefined): boolean {
-  if (typeof Element === "undefined" || !(target instanceof Element)) return false;
-  return Boolean(target.closest(TYPING_SELECTOR));
+export function isTypingTarget(target: EventTarget | null | undefined, selector: string = TYPING_SELECTOR): boolean {
+  const el = target as { closest?: (s: string) => Element | null } | null | undefined;
+  if (!el || typeof el.closest !== "function") return false;
+  return Boolean(el.closest(selector));
 }
 
 export function safeShowPicker(input: HTMLInputElement | null | undefined): void {

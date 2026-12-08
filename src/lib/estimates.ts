@@ -29,12 +29,17 @@ export function totalEstimate(tasks: Estimated[]): { minutes: number; unestimate
   return { minutes, unestimated };
 }
 
-export function estimateLabel(minutes?: number | null): string {
-  if (!minutes || minutes <= 0) return "No estimate yet";
+// Human-readable duration in hours/minutes: "30 min", "1 hr", "2 hr 15 min", or "" for 0.
+export function formatEstimateDuration(minutes?: number | null): string {
+  if (!minutes || minutes <= 0) return "";
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  const duration = [hours ? `${hours} hr` : "", rest ? `${rest} min` : ""].filter(Boolean).join(" ");
-  return `About ${duration}`;
+  return [hours ? `${hours} hr` : "", rest ? `${rest} min` : ""].filter(Boolean).join(" ");
+}
+
+export function estimateLabel(minutes?: number | null): string {
+  const duration = formatEstimateDuration(minutes);
+  return duration ? `About ${duration}` : "No estimate yet";
 }
 
 export function totalLabel(tasks: Estimated[]): string {
@@ -48,11 +53,8 @@ export function totalLabel(tasks: Estimated[]): string {
 // Empty when nothing in the list is estimated, so callers can drop the segment.
 export function chipEstimateLabel(tasks: Estimated[]): string {
   const { minutes } = totalEstimate(tasks);
-  if (!minutes) return "";
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const duration = [hours ? `${hours} hr` : "", rest ? `${rest} min` : ""].filter(Boolean).join(" ");
-  return `~${duration}`;
+  const duration = formatEstimateDuration(minutes);
+  return duration ? `~${duration}` : "";
 }
 
 export function estimatePicker() {

@@ -1,4 +1,13 @@
-import { CONFETTI_TRIGGERS, type Milestone } from "../stores/settingsStore";
+// When confetti fires in Zen mode: what finishing a task has to wrap up. Smallest first;
+// celebrate() fires for the chosen milestone and every bigger one. Unclustered tasks
+// count as one cluster.
+export const CONFETTI_TRIGGERS = [
+  { id: "task", label: "Every task" },
+  { id: "cluster", label: "Every cluster" },
+  { id: "all", label: "All done" }
+] as const;
+
+export type Milestone = typeof CONFETTI_TRIGGERS[number]["id"];
 
 // A burst of confetti on a canvas of our own, instead of js-confetti: that library re-fixed the
 // canvas size (getComputedStyle, width/height setAttribute, offsetHeight) on every animation

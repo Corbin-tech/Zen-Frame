@@ -111,7 +111,7 @@ const contentSecurityPolicy = [
 		<script>
 			import { initThemeStore } from '../stores/themeStore';
 			import { initClockStore } from '../stores/clockStore';
-			import { initStores } from '../stores/todoStore';
+			import { initTodoStore } from '../stores/todoStore';
 			import { initSettingsStore } from '../stores/settingsStore';
 			import { initGoalsStore } from '../stores/goalsStore';
 			import { initPomoStore } from '../stores/pomoStore';
@@ -135,7 +135,7 @@ const contentSecurityPolicy = [
 				if (workspace) {
 					steps.push(
 						['clock', () => Alpine.store('clock', initClockStore())],
-						['todos', () => initStores()],
+						['todos', () => Alpine.store('todos', initTodoStore())],
 						['goals', () => Alpine.store('goals', initGoalsStore())],
 						['pomoState', () => Alpine.store('pomoState', initPomoStore())]
 					);
