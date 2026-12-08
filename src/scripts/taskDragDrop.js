@@ -27,15 +27,18 @@ export function registerTaskDragDrop(Alpine) {
       el.dispatchEvent(new CustomEvent('task-dragleave'));
     };
 
+    const dragOver = ({ source, location }) => {
+      el.setAttribute('data-drop-active', '');
+      el.dispatchEvent(new CustomEvent('task-dragover', {
+        detail: { taskId: source.data.taskId, clientY: clientYOf(location) },
+      }));
+    };
+
     cleanup(dropTargetForElements({
       element: el,
       canDrop: ({ source }) => typeof source.data.taskId === 'string',
-      onDrag: ({ source, location }) => {
-        el.setAttribute('data-drop-active', '');
-        el.dispatchEvent(new CustomEvent('task-dragover', {
-          detail: { taskId: source.data.taskId, clientY: clientYOf(location) },
-        }));
-      },
+      onDragEnter: dragOver,
+      onDrag: dragOver,
       onDragLeave: leave,
       onDrop: ({ source, location }) => {
         leave();

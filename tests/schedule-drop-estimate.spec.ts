@@ -54,6 +54,8 @@ test('dragging a task onto the Schedule timeline previews and creates a block ma
 
   await page.goto('/');
   await openView(page, 'schedule');
+  // Wait for Schedule's IntersectionObserver initial scrollToFocus() so it cannot race with dragChipToHour
+  await expect.poll(() => page.locator('[x-ref="scroller"]').evaluate(el => el.scrollTop)).toBeGreaterThan(0);
 
   const grid = page.locator('.timeline-grid');
   const preview = grid.locator('div.border-teal-500');
