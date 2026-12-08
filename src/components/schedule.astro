@@ -808,7 +808,11 @@ const iconButton = 'inline-flex items-center justify-center touch-target p-2 rou
 
             startMove(event, block) {
                 if (event.button !== 0) return;
-                if (event.pointerType === 'mouse') event.preventDefault();
+                if (event.pointerType === 'mouse') {
+                    event.preventDefault();
+                    const blockElement = event.currentTarget instanceof Element ? event.currentTarget.closest('[role="button"]') : null;
+                    if (blockElement instanceof HTMLElement) blockElement.focus();
+                }
                 this.drag = {
                     mode: 'move',
                     itemId: block.id,

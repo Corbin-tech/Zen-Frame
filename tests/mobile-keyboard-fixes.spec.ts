@@ -109,6 +109,13 @@ test('Schedule block activates on Space and restores focus on Escape', async ({ 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(block).toBeFocused();
+
+  // Mouse-drag prevention must not stop click-opened modals from restoring focus
+  await block.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(block).toBeFocused();
 });
 
 test('Schedule block touch drag moves block while checkbox hit area still scrolls', async ({ browser, browserName }) => {
