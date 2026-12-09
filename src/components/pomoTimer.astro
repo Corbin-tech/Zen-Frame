@@ -204,6 +204,7 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
                         stroke-width="4"
                         stroke-linecap="round"
                         stroke-dasharray="282.74"
+                        class="transition-[stroke-dashoffset,color] duration-500 ease-out"
                         :stroke-dashoffset="282.74 - (282.74 * $store.pomoState.percentComplete) / 100"
                         :class="$store.pomoState.isRunning ? 'text-teal-600 dark:text-teal-400' : 'text-gray-500 dark:text-gray-400'"
                     />
@@ -398,24 +399,31 @@ const segmentOff = 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:ho
             flipping: false,
             timeout: null,
 
+            destroy() {
+                clearTimeout(this.timeout);
+            },
+
             flipTo(value) {
                 if (value === this.current) return;
-                if (!this.current) {
+                if (!this.current || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    this.previous = this.current || value;
                     this.current = value;
+                    this.flipping = false;
                     return;
                 }
                 this.previous = this.current;
                 this.current = value;
                 this.flipping = true;
-                // Restart the flap animation, even if the last flip hasn't finished
+                // Restart the flap animation cleanly on the next frame instead of forcing sync layout
                 this.$el.classList.remove('tf-flipping');
-                this.$el.offsetWidth;
-                this.$el.classList.add('tf-flipping');
+                requestAnimationFrame(() => {
+                    if (this.flipping) this.$el?.classList.add('tf-flipping');
+                });
                 clearTimeout(this.timeout);
                 this.timeout = setTimeout(() => {
                     this.flipping = false;
-                    this.$el.classList.remove('tf-flipping');
-                }, 600);
+                    this.$el?.classList.remove('tf-flipping');
+                }, 580);
             }
         }));
     });

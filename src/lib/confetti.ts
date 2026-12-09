@@ -83,7 +83,7 @@ function burstColors(): string[] {
 
 function sizeCanvas(): void {
   if (!canvas || !ctx) return;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   width = window.innerWidth;
   height = window.innerHeight;
   canvas.width = Math.round(width * dpr);

@@ -150,7 +150,7 @@
             x-transition:leave-end="opacity-0 scale-95"
             class="w-full"
         >
-            <div class="p-6 sm:p-8 rounded-xl ring-1 ring-black/5 dark:ring-white/5 transition-colors" x-bind:class="$store.settings.zenBackground !== 'none' ? 'bg-white/60 dark:bg-slate-900/50 backdrop-blur-sm' : 'bg-gray-50 dark:bg-slate-700/40'">
+            <div class="p-6 sm:p-8 rounded-xl ring-1 transition-colors" x-bind:class="$store.settings.zenBackground !== 'none' ? 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-sm ring-black/[0.06] dark:ring-white/10 shadow-sm' : 'bg-gray-50 dark:bg-slate-700/40 ring-black/5 dark:ring-white/5'">
                 <template x-if="hasCurrentTodo">
                     <div 
                         class="grid gap-8 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
@@ -219,6 +219,7 @@
                                 <circle
                                     cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"
                                     transform="rotate(-90 50 50)" stroke-dasharray="263.9"
+                                    class="transition-[stroke-dashoffset,color] duration-500 ease-out"
                                     x-bind:stroke-dashoffset="263.9 - 263.9 * $store.pomoState.percentComplete / 100"
                                     x-bind:class="$store.pomoState.isRunning ? 'text-teal-600 dark:text-teal-400' : 'text-gray-500 dark:text-gray-400'"
                                 />

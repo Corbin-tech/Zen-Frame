@@ -33,9 +33,9 @@ const name = data.recapName;
             x-on:pointerup="holding = false"
             x-on:pointerleave="holding = false"
         >
-            <!-- Moving glows -->
-            <span class="recap-orb absolute -top-24 -left-20 w-72 h-72 rounded-full bg-white/20 blur-3xl" aria-hidden="true"></span>
-            <span class="recap-orb recap-orb-slow absolute -bottom-28 -right-16 w-80 h-80 rounded-full bg-black/20 blur-3xl" aria-hidden="true"></span>
+            <!-- Moving glows (radial gradients, zero blur filter pass) -->
+            <span class="recap-orb recap-orb-light absolute -top-28 -left-24 w-80 h-80 rounded-full pointer-events-none" x-bind:class="(paused || holding) && 'recap-orb-paused'" aria-hidden="true"></span>
+            <span class="recap-orb recap-orb-slow recap-orb-shade absolute -bottom-32 -right-20 w-96 h-96 rounded-full pointer-events-none" x-bind:class="(paused || holding) && 'recap-orb-paused'" aria-hidden="true"></span>
 
             <!-- Progress, one segment per slide -->
             <div class="absolute top-0 inset-x-0 z-20 flex gap-1 px-3 pt-3">
@@ -454,9 +454,22 @@ const name = data.recapName;
 </script>
 
 <style>
-    .recap-orb { animation: recap-drift 8s ease-in-out infinite alternate; }
-    .recap-orb-slow { animation-duration: 11s; }
+    .recap-orb {
+        animation: recap-drift 10s ease-in-out infinite alternate;
+        will-change: transform;
+    }
+    .recap-orb-light {
+        background: radial-gradient(circle, rgb(255 255 255 / 0.24) 0%, rgb(255 255 255 / 0.08) 45%, transparent 70%);
+    }
+    .recap-orb-shade {
+        background: radial-gradient(circle, rgb(0 0 0 / 0.24) 0%, rgb(0 0 0 / 0.08) 45%, transparent 70%);
+    }
+    .recap-orb-slow { animation-duration: 14s; }
+    .recap-orb-paused { animation-play-state: paused; will-change: auto; }
     @keyframes recap-drift {
-        to { transform: translate(3rem, 2.5rem) scale(1.2); }
+        to { transform: translate3d(2.5rem, 2rem, 0) scale(1.15); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .recap-orb { animation: none; will-change: auto; }
     }
 </style>

@@ -344,6 +344,29 @@ export function normalizeStoredData(key: string, value: unknown): unknown {
     }
     case "settings":
       return isObject(value) ? cleanSettingsObject(value) : {};
+    case "pomoState": {
+      if (!isObject(value)) return {};
+      const cleaned: Record<string, unknown> = {};
+      if (value.preset === "pomodoro" || value.preset === "long" || value.preset === "custom") cleaned.preset = value.preset;
+      if (typeof value.isBreak === "boolean") cleaned.isBreak = value.isBreak;
+      if (typeof value.cycle === "number" && Number.isInteger(value.cycle) && value.cycle >= 0 && value.cycle <= 3) cleaned.cycle = value.cycle;
+      if (typeof value.isLongBreak === "boolean") cleaned.isLongBreak = value.isLongBreak;
+      if (typeof value.selectedTaskId === "string" || value.selectedTaskId === null) cleaned.selectedTaskId = value.selectedTaskId;
+      if (isObject(value.custom)) {
+        const custom: Record<string, number> = {};
+        if (typeof value.custom.work === "number" && Number.isFinite(value.custom.work)) {
+          custom.work = Math.min(180, Math.max(1, Math.round(value.custom.work)));
+        }
+        if (typeof value.custom.break === "number" && Number.isFinite(value.custom.break)) {
+          custom.break = Math.min(60, Math.max(1, Math.round(value.custom.break)));
+        }
+        if (typeof value.custom.longBreak === "number" && Number.isFinite(value.custom.longBreak)) {
+          custom.longBreak = Math.min(60, Math.max(1, Math.round(value.custom.longBreak)));
+        }
+        cleaned.custom = custom;
+      }
+      return cleaned;
+    }
     case "pomoSessions":
       return Array.isArray(value) ? value.filter(session => isObject(session)
         && isTimestamp(session.completedAt) && typeof session.minutes === "number"
