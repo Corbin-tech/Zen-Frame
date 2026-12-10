@@ -59,3 +59,43 @@ test('Next step shows No estimate yet when unestimated, and Resume only for the 
   });
   await expect(zen.getByRole('button', { name: 'Begin focus' })).toBeVisible();
 });
+
+test('Next step focus clock reflects the timer face selected in Settings without SVG ID collisions', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    (window as any).Alpine.store('todos').addTodo('Draft release notes', { estimateMinutes: 25 });
+  });
+  await openView(page, 'zenmode');
+
+  const timer = page.locator('[data-pomo-timer="zenmode"]');
+
+  // Default classic ring
+  await expect(timer.locator('svg[viewBox="0 0 100 100"]')).toBeVisible();
+
+  // Switch through every custom face and verify it renders inside Next step with unique tfz-* SVG IDs
+  const faces: { id: string; selector: string; svgIdPrefix?: boolean }[] = [
+    { id: 'chess', selector: 'svg[viewBox="0 0 320 236"]', svgIdPrefix: true },
+    { id: 'apple', selector: 'svg[viewBox="0 0 300 300"]', svgIdPrefix: true },
+    { id: 'cat', selector: 'svg.tf-cat', svgIdPrefix: true },
+    { id: 'digital', selector: 'svg[viewBox="0 0 320 170"]', svgIdPrefix: true },
+    { id: 'nixie', selector: 'svg[viewBox="0 0 340 236"]', svgIdPrefix: true },
+    { id: 'flip', selector: '.tf-flip-card' },
+    { id: 'hourglass', selector: 'svg[viewBox="0 0 240 300"]', svgIdPrefix: true },
+    { id: 'bloom', selector: 'svg[viewBox="0 0 260 300"]' },
+  ];
+
+  for (const face of faces) {
+    await page.evaluate((style) => {
+      (window as any).Alpine.store('settings').update({ timerStyle: style });
+    }, face.id);
+
+    await expect(timer.locator(face.selector).first()).toBeVisible();
+    await expect(timer.locator('svg[viewBox="0 0 100 100"]')).toHaveCount(0);
+
+    if (face.svgIdPrefix) {
+      const ids = await timer.locator('defs [id]').evaluateAll(els => els.map(el => el.id));
+      expect(ids.length).toBeGreaterThan(0);
+      expect(ids.every(id => id.startsWith('tfz-'))).toBe(true);
+    }
+  }
+});

@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import ZenCompanion from './ZenCompanion.astro';
 // Close the day: a calm 60-second evening wrap-up modal.
 // Opened via the "open-close-day" window event (from Dashboard or the evening reminder toast).
 const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-white text-sm focus:border-teal-500 focus:ring-teal-500';
@@ -169,6 +170,7 @@ const field = 'block w-full rounded-lg border-gray-200 dark:border-slate-600 bg-
 
             <!-- Calm closing view -->
             <div x-show="finished" x-cloak class="px-6 py-10 text-center space-y-3">
+                <ZenCompanion mood="rest" size="md" class="mx-auto mb-1" />
                 <p class="eyebrow text-teal-700 dark:text-teal-300">Day closed</p>
                 <p class="editorial text-3xl font-normal text-gray-900 dark:text-white">That is enough for today.</p>
                 <p class="text-sm text-gray-500 dark:text-gray-400" x-text="tomorrowFocus.length ? `${tomorrowFocus.length} ${tomorrowFocus.length === 1 ? 'next step is' : 'next steps are'} waiting quietly for tomorrow.` : 'Your workspace will be ready whenever you return.'"></p>
