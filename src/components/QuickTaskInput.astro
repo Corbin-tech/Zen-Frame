@@ -15,16 +15,42 @@ import Icon from './Icon.astro';
             class="w-full sm:w-auto sm:flex-1 min-w-0 px-4 py-2 bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:text-white"
         />
         <div class="flex flex-wrap sm:flex-nowrap flex-1 sm:flex-none min-w-0 items-stretch gap-2 sm:gap-3">
-            <!-- The quiet way in: opens the QuickAdd window pre-filled with the typed line -->
-            <button
-                type="button"
-                x-on:click="openMoreOptions()"
-                title="More options"
-                aria-label="More options"
-                class="touch-target flex items-center justify-center px-3 py-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-slate-700/50 transition-colors"
+            <!-- A small menu of the less common ways in, so it never reads as a second "Add task" -->
+            <div class="relative flex"
+                x-on:keydown.escape.stop="if (menuOpen) closeMenu()"
+                x-on:click.outside="if (menuOpen) closeMenu(false)"
             >
-                <Icon name="more-vertical" class="w-5 h-5" />
-            </button>
+                <button
+                    type="button"
+                    x-ref="moreButton"
+                    x-on:click="toggleMenu()"
+                    aria-haspopup="menu"
+                    x-bind:aria-expanded="menuOpen"
+                    aria-controls="quick-task-menu"
+                    title="More options"
+                    aria-label="More options"
+                    class="touch-target flex items-center justify-center px-3 py-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-slate-700/50 transition-colors"
+                >
+                    <Icon name="more-vertical" class="w-5 h-5" />
+                </button>
+                <div id="quick-task-menu" x-ref="menu" role="menu" aria-label="More ways to add"
+                    x-show="menuOpen" x-cloak x-transition.opacity.duration.150ms
+                    x-on:keydown.down.prevent="menuFocus(1)"
+                    x-on:keydown.up.prevent="menuFocus(-1)"
+                    class="absolute left-0 sm:left-auto sm:right-0 top-full mt-1 z-40 w-56 py-1.5 rounded-xl bg-white dark:bg-slate-800 shadow-lg ring-1 ring-black/10 dark:ring-white/10 text-sm text-gray-700 dark:text-gray-200"
+                >
+                    <button type="button" role="menuitem" x-on:click="openDetails()"
+                        class="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:bg-gray-100 dark:focus-visible:bg-slate-700">
+                        <Icon name="pencil" class="w-4 h-4 shrink-0 text-gray-400" />
+                        <span>Add with details…</span>
+                    </button>
+                    <button type="button" role="menuitem" x-on:click="openCluster()"
+                        class="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:bg-gray-100 dark:focus-visible:bg-slate-700">
+                        <Icon name="stack" class="w-4 h-4 shrink-0 text-gray-400" />
+                        <span>New cluster…</span>
+                    </button>
+                </div>
+            </div>
             <button
                 type="button"
                 x-on:click="submit()"
@@ -103,7 +129,12 @@ import Icon from './Icon.astro';
             // parsed fields applied. Clears and refocuses the input.
             submit() {
                 const raw = this.text.trim();
-                if (!raw) return;
+                // An empty click used to do nothing at all; point at the box instead
+                if (!raw) {
+                    this.hint = 'Type a task name first, then press Enter or Add task.';
+                    this.$refs.input.focus();
+                    return;
+                }
                 const resolved = resolveQuickAddTask(this.parsed, this.$store.todos.clusters);
                 // Tokens only (no title and no unmatched #tags): nothing to name a task with
                 if (!resolved.title) {
@@ -127,9 +158,37 @@ import Icon from './Icon.astro';
                 this.$refs.input.focus();
             },
 
-            // The quiet "more options" control: the QuickAdd window, pre-filled
-            openMoreOptions() {
+            // The "more options" menu
+            menuOpen: false,
+
+            toggleMenu() {
+                if (this.menuOpen) { this.closeMenu(); return; }
+                this.menuOpen = true;
+                this.$nextTick(() => this.$refs.menu.querySelector('[role="menuitem"]')?.focus());
+            },
+
+            closeMenu(refocus = true) {
+                this.menuOpen = false;
+                if (refocus) this.$refs.moreButton.focus();
+            },
+
+            menuFocus(step) {
+                const items = [...this.$refs.menu.querySelectorAll('[role="menuitem"]')];
+                const index = items.indexOf(document.activeElement);
+                items[(index + step + items.length) % items.length]?.focus();
+            },
+
+            // The QuickAdd window, pre-filled with the typed line
+            openDetails() {
+                // Refocus the ⋮ button first so the window returns focus there when it closes
+                this.closeMenu();
                 this.$dispatch('open-quick-add', { mode: 'task', text: this.text.trim() });
+            },
+
+            openCluster() {
+                // Refocus the ⋮ button first so the window returns focus there when it closes
+                this.closeMenu();
+                this.$dispatch('open-quick-add', { mode: 'cluster' });
             }
         }));
     });
