@@ -6,12 +6,19 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createStaticServer, SECURITY_HEADERS } from "../server.mjs";
 
+const SECRET = "top-secret-outside-dist";
+let parentDir: string;
 let distDir: string;
 let server: Server;
 let baseUrl: string;
 
 beforeAll(async () => {
-  distDir = mkdtempSync(path.join(tmpdir(), "zen-frame-dist-"));
+  // distDir sits inside a parent that also holds secret.txt, so a traversal
+  // past the containment guard would expose a real file.
+  parentDir = mkdtempSync(path.join(tmpdir(), "zen-frame-root-"));
+  writeFileSync(path.join(parentDir, "secret.txt"), SECRET);
+  distDir = path.join(parentDir, "dist");
+  mkdirSync(distDir);
   mkdirSync(path.join(distDir, "_astro"), { recursive: true });
 
   writeFileSync(path.join(distDir, "index.html"), "<h1>Home</h1>");
@@ -33,7 +40,7 @@ afterAll(async () => {
   await new Promise<void>((resolve, reject) => {
     server.close((err) => (err ? reject(err) : resolve()));
   });
-  rmSync(distDir, { recursive: true, force: true });
+  rmSync(parentDir, { recursive: true, force: true });
 });
 
 describe("static deployment server", () => {
@@ -78,8 +85,11 @@ describe("static deployment server", () => {
     expect(missingRes.headers.get("cache-control")).toBe("no-cache");
     expect(await missingRes.text()).toBe("<h1>Not Found</h1>");
 
-    const traversalRes = await fetch(`${baseUrl}/%2e%2e/package.json`);
+    // An encoded separator survives URL normalization, so the decoded path
+    // "/../secret.txt" reaches the server's containment guard.
+    const traversalRes = await fetch(`${baseUrl}/..%2fsecret.txt`);
     expect(traversalRes.status).toBe(404);
+    expect(await traversalRes.text()).not.toContain(SECRET);
   });
 
   test("handles HEAD, non-GET methods, and malformed URLs", async () => {

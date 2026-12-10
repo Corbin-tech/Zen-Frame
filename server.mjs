@@ -1,4 +1,5 @@
 import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream';
 import { stat } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -137,6 +138,8 @@ export function createStaticServer({ distDir = path.join(ROOT_DIR, 'dist') } = {
     }
 
     const { status, filePath, size } = await resolveStaticTarget(distRoot, decodedPathname);
+    // The client may have disconnected while the file lookup was awaited.
+    if (res.destroyed) return;
     if (status === 400) {
       sendPlainResponse(res, 400, 'Bad Request');
       return;
@@ -158,15 +161,9 @@ export function createStaticServer({ distDir = path.join(ROOT_DIR, 'dist') } = {
       return;
     }
 
-    const stream = createReadStream(filePath);
-    stream.on('error', () => {
-      if (!res.headersSent) {
-        sendPlainResponse(res, 500, 'Internal Server Error');
-      } else {
-        res.destroy();
-      }
-    });
-    stream.pipe(res);
+    // pipeline() destroys the file stream if the client disconnects mid-download,
+    // so aborted requests never leak file descriptors.
+    pipeline(createReadStream(filePath), res, () => {});
   });
 }
 
