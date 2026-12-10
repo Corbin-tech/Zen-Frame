@@ -22,7 +22,7 @@ A calmer way from intention to action. Zen Frame is a local-first personal works
 
 ## Koke
 
-Koke is Zen Frame's quiet mossy river-stone companion. The production idle sprite below is a four-frame transparent PNG sheet; its timing metadata lives in [`public/mascot/koke-atlas.json`](public/mascot/koke-atlas.json).
+Koke is Zen Frame's quiet mossy river-stone companion.
 
 <img src="public/mascot/koke-idle-sheet.png" alt="Koke idle sprite sheet" width="576" />
 
