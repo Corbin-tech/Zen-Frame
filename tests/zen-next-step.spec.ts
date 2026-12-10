@@ -99,3 +99,45 @@ test('Next step focus clock reflects the timer face selected in Settings without
     }
   }
 });
+
+test('Finishing the last task with focus running pauses the timer and offers Resume or Reset', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    (window as any).Alpine.store('settings').update({ confetti: false });
+    (window as any).Alpine.store('todos').addTodo('Only task');
+  });
+  await openView(page, 'zenmode');
+  const zen = page.locator('[x-data="zenTodoList"]');
+  await zen.getByRole('button', { name: 'Begin focus' }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).Alpine.store('pomoState').started), { timeout: 5000 }).toBe(true);
+
+  await zen.getByRole('button', { name: 'Mark current task as done' }).click();
+  const toast = page.locator('[x-data="appToasts"]').locator('div.panel', { hasText: 'All tasks done. Timer paused.' });
+  await expect(toast).toBeVisible();
+  expect(await page.evaluate(() => (window as any).Alpine.store('pomoState').isRunning)).toBe(false);
+
+  await toast.getByRole('button', { name: 'Resume' }).click();
+  await expect(toast).toBeHidden();
+  expect(await page.evaluate(() => (window as any).Alpine.store('pomoState').isRunning)).toBe(true);
+});
+
+test('Reset from the all-done toast resets the timer to a full session', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    (window as any).Alpine.store('settings').update({ confetti: false });
+    (window as any).Alpine.store('todos').addTodo('Only task');
+  });
+  await openView(page, 'zenmode');
+  const zen = page.locator('[x-data="zenTodoList"]');
+  await zen.getByRole('button', { name: 'Begin focus' }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).Alpine.store('pomoState').started), { timeout: 5000 }).toBe(true);
+  await zen.getByRole('button', { name: 'Mark current task as done' }).click();
+
+  const toast = page.locator('[x-data="appToasts"]').locator('div.panel', { hasText: 'All tasks done. Timer paused.' });
+  await toast.getByRole('button', { name: 'Reset' }).click();
+  await expect(toast).toBeHidden();
+  expect(await page.evaluate(() => {
+    const pomo = (window as any).Alpine.store('pomoState');
+    return { running: pomo.isRunning, full: pomo.timeLeft === pomo.totalTime };
+  })).toEqual({ running: false, full: true });
+});

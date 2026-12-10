@@ -110,6 +110,26 @@ import ZenCompanion from './ZenCompanion.astro';
                         if (todos.find(current.id)?.completed) todos.toggleTodo(current.id);
                     }
                 });
+                this.pauseIfAllDone();
+            },
+
+            // Finishing the last open task with a focus session running pauses the timer, so it
+            // doesn't keep counting with nothing left to do, and asks whether to resume or reset.
+            pauseIfAllDone() {
+                const pomo = this.$store.pomoState;
+                if (!pomo.isRunning || pomo.isBreak || this.$store.todos.openTasks.length > 0) return;
+                pomo.pauseTimer();
+                dispatchToast({
+                    title: 'All tasks done. Timer paused.',
+                    body: 'Resume the timer or reset it?',
+                    actionLabel: 'Resume',
+                    onAction: () => {
+                        if (!pomo.isRunning) pomo.startTimer({ skipBreathing: true });
+                    },
+                    secondaryLabel: 'Reset',
+                    onSecondary: () => pomo.resetTimer(true),
+                    sticky: true
+                });
             },
             
             skipTask() {

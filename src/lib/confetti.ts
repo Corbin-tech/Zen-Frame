@@ -81,14 +81,16 @@ function burstColors(): string[] {
     .concat(WARMTH[theme]);
 }
 
+// The canvas stays at 1 backing pixel per CSS pixel, even on retina screens. Every frame of a
+// burst re-uploads the whole full-screen canvas to the compositor, and at 2x that upload was
+// most of the burst's cost (traced at ~45x the cost of drawing the pieces). The pieces are small,
+// soft ovals, so they look the same at 1x.
 function sizeCanvas(): void {
   if (!canvas || !ctx) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   width = window.innerWidth;
   height = window.innerHeight;
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  canvas.width = width;
+  canvas.height = height;
 }
 
 function makePiece(index: number): Piece {

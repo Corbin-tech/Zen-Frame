@@ -24,11 +24,16 @@ type Alpine = { store: (name: string) => any };
 // action renders as one quiet text button (e.g. "Undo") that runs and then
 // dismisses the toast. Pause/resume callbacks let a backing undo timer stop while
 // its toast is hovered or focused. Plain { title, body } payloads are unchanged.
+// A second action (secondaryLabel/onSecondary) turns the toast into a two-choice
+// question, and sticky keeps it up until the user picks a button or dismisses it.
 export interface ToastDetail {
   title: string;
   body?: string;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
+  sticky?: boolean;
   onPause?: () => void;
   onResume?: () => void;
 }
