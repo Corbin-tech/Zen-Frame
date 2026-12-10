@@ -197,8 +197,11 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
             </button>
 
             <!-- Areas: darker text and an accent underline on the open one. Below 360px the timer
-                 chip does not fit, so a dot on Focus shows a running or paused session. -->
-            <nav class="min-w-0 flex-1 onerow:flex-none flex overflow-x-auto [scrollbar-width:none]" aria-label="Sections">
+                 chip does not fit, so a dot on Focus shows a running or paused session.
+                 The underline switches instantly (only the text color fades) and the row is a scroll
+                 box only when the bar wraps: Safari left a sliver of the fading underline painted at
+                 the scroll box's clipped edge when moving from Library to Focus. -->
+            <nav class="min-w-0 flex-1 onerow:flex-none flex overflow-x-auto onerow:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Sections">
                 {AREAS.map((area) => (
                     <button
                         type="button"
@@ -206,7 +209,7 @@ const tabOf = (id: string) => tabs.find((tab) => tab.id === id);
                         x-on:click={`setArea('${area.id}')`}
                         x-bind:class={`activeArea === '${area.id}' ? 'border-teal-600 text-gray-900 dark:border-teal-400 dark:text-white' : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'`}
                         x-bind:aria-current={`activeArea === '${area.id}' ? 'true' : null`}
-                        class="relative shrink-0 inline-flex items-center justify-center touch-target px-1.5 min-[400px]:px-2 sm:px-3 py-2 border-b-2 text-sm font-medium whitespace-nowrap select-none transition-colors focus-visible:-outline-offset-2"
+                        class="relative shrink-0 inline-flex items-center justify-center touch-target px-1.5 min-[400px]:px-2 sm:px-3 py-2 border-b-2 text-sm font-medium whitespace-nowrap select-none transition-[color] focus-visible:-outline-offset-2"
                     >
                         {area.label}{area.id === 'focus' && (
                             <span x-show="$store.pomoState.status !== 'idle'" class="min-[360px]:hidden">
