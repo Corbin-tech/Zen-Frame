@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "start": "node server.mjs",
     "astro": "astro",
     "test": "vitest run",
     "type-check": "tsc --noEmit",
